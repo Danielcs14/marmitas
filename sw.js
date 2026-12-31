@@ -1,5 +1,5 @@
 // Muda este número em cada versão. Só mexe nos ficheiros da app, nunca nos dados.
-const V = 'marmitas-8';
+const V = 'marmitas-9';
 const FILES = ['./', 'index.html', 'estilo.css', 'cor.js', 'app.js', 'mesa.js', 'comida.js', 'precos.js', 'cofre.js', 'extra.js', 'widget-iphone.js', 'calc.js', 'dados.js', 'estudos.js', 'manifest.webmanifest', 'icones/180.png', 'icones/192.png', 'icones/512.png', 'icones/m512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('marmitas-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));

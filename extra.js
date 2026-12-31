@@ -18,9 +18,10 @@ export function summary(s, m) {
 export const AV = { p: ['Dia de pesagem', 'De 2 em 2 dias', '08:00'], r: ['Atualizar os dados', 'Todos os dias', '21:30'], d: ['Descongelar', 'Quarta e quinta', '21:00'], c: ['Guardar uma cópia', 'No dia 1 de cada mês', '11:00'] };
 export const hours = x => Object.fromEntries(Object.entries(AV).map(([k, v]) => [k, x?.[k] === '' || /^([01]\d|2[0-3]):[0-5]\d$/.test(x?.[k]) ? x[k] : v[2]]));
 // O widget só recebe formas: a linha do peso vai de 0 a 1, sem quilos nem calorias.
-export function widgetData(s, T, n) {
+export function widgetData(s, T, n, c = 'verde') {
   const m = C.monday(T), tr = C.trend(C.weights(s.days)).slice(-30), v = tr.map(x => x[1]), lo = Math.min(...v), hi = Math.max(...v), r = Math.max(hi - lo, 1), f = tr[0]?.[0];
-  return { v: 1, s: s.start, m, n: hours(n), t: Array.from({ length: 7 }, (_, i) => { const x = s.days[C.add(m, i)]?.train; return x?.sp ? 2 : x?.rest ? 1 : 0; }), w: tr.map(x => [C.diff(f, x[0]), Math.round((x[1] - (lo + hi) / 2) / r * 1000) / 1000 + 0.5]) };
+  const h = s.days[T]?.train;
+  return { v: 1, s: s.start, m, c, h: [T, h?.sp ? Object.keys(h.sp) : h?.rest ? [''] : []], n: hours(n), t: Array.from({ length: 7 }, (_, i) => { const x = s.days[C.add(m, i)]?.train; return x?.sp ? 2 : x?.rest ? 1 : 0; }), w: tr.map(x => [C.diff(f, x[0]), Math.round((x[1] - (lo + hi) / 2) / r * 1000) / 1000 + 0.5]) };
 }
 export const widgetUrl = d => 'scriptable:///run?scriptName=Marmitas&d=' + encodeURIComponent(JSON.stringify(d));
 // Treinos escolhidos no widget. Nunca troca o que já está escrito e ignora o que não conhece.
@@ -31,8 +32,9 @@ export function takeTrain(s, T, text, seen = []) {
     if (!x || !Number.isSafeInteger(x.i) || x.i <= 0) continue; ids.push(x.i);
     if (seen.includes(x.i) || !/^\d{4}-\d{2}-\d{2}$/.test(x.d) || C.key(C.parse(x.d)) !== x.d || x.d > T || x.d < s.start || C.diff(x.d, T) > 60) continue;
     const d = s.days[x.d] ??= {}, sp = d.train?.sp;
+    // Sem tempo escolhido fica sem tempo: a app nunca o inventa
     if (x.s === '') { if (!d.train) { d.train = { rest: true }; n++; } }
-    else if (SPORTS.includes(x.s) && Number.isInteger(x.m) && x.m > 0 && x.m <= 600 && !sp?.[x.s]) { d.train = { sp: { ...sp, [x.s]: { min: x.m } }, ef: d.train?.ef || 'Médio' }; n++; }
+    else if (SPORTS.includes(x.s) && Number.isInteger(x.m) && x.m >= 0 && x.m <= 600 && !sp?.[x.s]) { d.train = { sp: { ...sp, [x.s]: x.m ? { min: x.m } : {} }, ef: d.train?.ef || 'Médio' }; n++; }
     if (!Object.keys(d).length) delete s.days[x.d];
   }
   return { n, ids };

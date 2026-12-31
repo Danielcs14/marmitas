@@ -81,7 +81,7 @@ function week(c, x, y, w, d, t, letters) {
     c.setFillColor(v === 2 ? col(G) : v === 1 ? col('#12a566', 0.34) : col('#ffffff', 0.6)); c.fillEllipse(r);
     if (i === dow && v !== 2) { c.setStrokeColor(col(G)); c.setLineWidth(2); c.strokeEllipse(new Rect(cx - d / 2 + 1, y + 1, d - 2, d - 2)); }
     if (v === 2) line(c, [[cx - d * 0.2, y + d * 0.52], [cx - d * 0.05, y + d * 0.67], [cx + d * 0.22, y + d * 0.35]], Color.white(), Math.max(1.5, d * 0.1));
-    if (letters) { c.setFont(Font.semiboldSystemFont(10)); c.setTextColor(col('#0c3b28', i === dow ? 1 : 0.55)); c.setTextAlignedCentered(); c.drawTextInRect('STQQSSD'[i], new Rect(cx - 12, y + d + 3, 24, 14)); }
+    if (letters) { c.setFont(Font.semiboldSystemFont(10)); c.setTextColor(col('#0c3b28', i === dow ? 1 : 0.55)); c.setTextAlignedCenter(); c.drawTextInRect('STQQSSD'[i], new Rect(cx - 12, y + d + 3, 24, 14)); }
   }
 }
 // Sem treino hoje mostra um haltere; com treino, um visto; em descanso, um círculo claro
@@ -114,6 +114,6 @@ const widget = build(config.widgetFamily || 'medium');
 Script.setWidget(widget);
 if (inApp && Q.d && box.q.length) { // entrega à Marmitas os treinos escolhidos no widget
   const t = JSON.stringify(box.q); Pasteboard.copyString(t); Safari.open('webapp://' + APP + '?reg=' + encodeURIComponent(t));
-} else if (inApp && Q.treino && data) App.close();
+} else if (inApp && Q.treino && data) { try { App.close(); } catch (e) { await widget.presentMedium(); } }
 else if (inApp) await widget.presentMedium();
 Script.complete();

@@ -79,7 +79,7 @@ export const weekendOf = day => { const n = dow(day); return n >= 5 ? add(day, 5
 
 const FOOD = { sim: 1, quase: 0.5, nao: 0 };
 
-// Avaliação no fim do período. Os limites 0,25% e 1%, os 70% e os passos de 100 e 150 kcal
+// Avaliação no fim do período. Os limites 0,25% e 1%, os 45% de pesagens, os 70% de comida e os passos de 100 e 150 kcal
 // são escolhas prudentes da app. As fontes dos estudos estão no ecrã "Em que se baseia".
 export function evaluate(s, today) {
   const c = s.plans.at(-1), P = s.profile, first = diff(s.start, c.from) < 14;
@@ -104,7 +104,7 @@ export function evaluate(s, today) {
     const adj = target - needs(P, w1, today).k, q = needs(P, w1, today, adj);
     return { ...r, code, k: q.k, p: q.p, adj };
   };
-  if (!n || wd < n * 0.7 || fd.length < n * 0.7 || pts.length < 8) return keep('dados');
+  if (!n || wd < n * 0.45 || fd.length < n * 0.7 || pts.length < 6) return keep('dados');
   if (g.r === 0) {
     if (pc > 0.25) return to('m-desce', c.k + 100);
     if (pc >= -0.25) return keep('m-ok');

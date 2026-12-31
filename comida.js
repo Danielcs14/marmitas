@@ -1,5 +1,5 @@
 // Contas da comida: porções, sugestões, compras. Sem ecrãs, para se poderem testar.
-// As receitas não estão na app: vêm de um ficheiro que cada pessoa abre no seu telemóvel.
+// As receitas não estão na app: vão trancadas em receitas.bin e abrem com um código.
 import { add, dow, monday } from './calc.js';
 
 const str = (v, m) => typeof v === 'string' && v.length <= m, pos = (v, m) => typeof v === 'number' && isFinite(v) && v >= 0 && v <= m;
@@ -41,7 +41,7 @@ export function fit(r, q) {
 // ---------- Semana ----------
 export const VEG = ['Brócolos', 'Feijão-verde', 'Couve-flor', 'Courgette', 'Abóbora', 'Espinafres'], VK = 0.35, VP = 0.02;
 export const SLOTS = [0, 1, 0, 1, 0, 2, 0, 2, 0, 2]; // almoço e jantar, de segunda a sexta
-export const newWeek = (r, o = {}) => ({ r, sl: [...SLOTS], v: o.v ? { ...o.v, s: [...o.v.s] } : { me: 0, she: 0, s: ['Brócolos', 'Feijão-verde'] }, bud: o.bud ?? 100, got: [], pot: {}, ok: [], ls: {}, lb: o.lb ?? 20 });
+export const newWeek = (r, o = {}) => ({ r, sl: [...SLOTS], v: o.v ? { ...o.v, s: [...o.v.s] } : { me: 0, she: 0, s: ['Brócolos', 'Feijão-verde'] }, bud: o.bud ?? 100, got: [], have: [], pot: {}, ok: [], ls: {}, lb: o.lb ?? 20 });
 export const count = (w, i) => w.sl.filter(x => x === i).length;
 export const cold = (w, i) => w.sl.slice(0, 6).filter(x => x === i).length; // segunda a quarta ficam no frigorífico
 export const doses = (w, i) => (w.r[i].me + w.r[i].she) * count(w, i);
@@ -54,26 +54,31 @@ export function grams(w, i, who) {
 }
 
 // ---------- Compras ----------
-const put = (o, k, n, q, u, s, e) => { o[k] ??= { k, n, q: 0, u, s, e }; o[k].q += q; };
-function addRec(o, x, r, f, ing, pre = '') {
+// Com preços das lojas (pr): b = unidades por embalagem, c = preço dela. Sem preço conhecido, np = 1 e não entra na soma.
+const put = (o, k, n, q, u, s, e, pr, id) => { if (!o[k]) { o[k] = { k, n, q: 0, u, s, e }; if (pr) { const p = pr[id]; Object.assign(o[k], { id, e: p?.[0] || 0 }, p ? p[1] ? { b: p[1], c: p[2] } : {} : { np: 1 }); } } o[k].q += q; };
+function addRec(o, x, r, f, ing, pre = '', pr) {
   for (let [c, q] of r.q) {
     let [n, u, s, e] = ing[c]; q *= f;
     if (c === 'cxm') { c = 'mai'; n = 'Massa integral'; q /= 2.3; e *= 2.3; } // compra-se crua
-    put(o, pre + c, n, q, u, s, e);
+    if (c === 'gem') c = 'ovo';
+    put(o, pre + c, n, q, u, s, e, pr, c);
   }
   for (const t of r.x) x.push({ k: 'X:' + t.slice(0, 36), n: t, r: r.n });
 }
-export const cost = x => (x.u === 'g' || x.u === 'ml' ? x.q : Math.ceil(x.q - 0.01)) * x.e;
-export const sum = l => l.reduce((a, x) => a + cost(x), 0);
+// O que se gasta da embalagem, e o que se paga na caixa (embalagens inteiras)
+export const used = x => x.q * x.e;
+export const packs = x => Math.max(1, Math.ceil(x.q / x.b - 0.01));
+export const cost = x => x.b ? packs(x) * x.c : (x.u === 'g' || x.u === 'ml' ? x.q : Math.ceil(x.q - 0.01)) * x.e;
+export const sum = (l, have = [], f = cost) => l.reduce((a, x) => a + (have.includes(x.k) ? 0 : f(x)), 0);
 export function shop(w, cat) {
   const o = {}, x = [];
-  w.r.forEach((v, i) => { const r = cat.by[v.id]; if (r && count(w, i)) addRec(o, x, r, doses(w, i) / r.d, cat.ing); });
-  if (vegT(w)) for (const v of w.v.s) put(o, 'V:' + v, v, vegT(w) / w.v.s.length / 0.8, 'g', 'Fruta e legumes', 0.003);
+  w.r.forEach((v, i) => { const r = cat.by[v.id]; if (r && count(w, i)) addRec(o, x, r, doses(w, i) / r.d, cat.ing, '', cat.pr); });
+  if (vegT(w)) for (const v of w.v.s) put(o, 'V:' + v, v, vegT(w) / w.v.s.length / 0.8, 'g', 'Fruta e legumes', 0.003, cat.pr, 'V:' + v);
   return { l: Object.values(o), x };
 }
 export function shopSnacks(w, cat) {
   const o = {}, x = [];
-  for (const [id, n] of Object.entries(w.ls)) if (cat.by[id]) addRec(o, x, cat.by[id], n, cat.ing, 'L:');
+  for (const [id, n] of Object.entries(w.ls)) if (cat.by[id]) addRec(o, x, cat.by[id], n, cat.ing, 'L:', cat.pr);
   return { l: Object.values(o), x: x.map(v => ({ ...v, k: 'L' + v.k })) };
 }
 const dec = v => v.toLocaleString('pt-PT', { maximumFractionDigits: 2 });
@@ -91,11 +96,11 @@ export function suggest(cat, q, { she = 1, bud = 100, v, avoid = [], seen = [] }
   const c = cat.rec.filter(r => r.c === 'r' && r.m && !r.bad && !r.no).map(r => ({ r, f: fit(r, q) })).sort((a, b) => a.f.s - b.f.s).slice(0, 16);
   const pen = c.map(({ r, f }) => f.s + (f.ok ? 0 : 0.8) + (r.lt ? 0 : 0.9) + (avoid.includes(r.id) ? 1.5 : 0) + seen.filter(i => i === r.id).length * 2);
   const base = newWeek([]); if (v) base.v = v;
-  const each = c.map(({ r, f }) => { const o = {}; addRec(o, [], r, 1 / r.d, cat.ing); return Object.values(o).reduce((a, x) => a + x.q * x.e, 0) * (f.m + (r.w === 'dose' ? she : Math.max(1, Math.round(f.m * 0.75)))); });
-  const vc = vegT(base) / 0.8 * 0.003; let best = null;
+  const each = c.map(({ r, f }) => { const o = {}; addRec(o, [], r, (f.m + (r.w === 'dose' ? she : Math.max(1, Math.round(f.m * 0.75)))) / r.d, cat.ing, '', cat.pr); return Object.values(o); });
+  const vc = sum(shop({ ...base, r: [] }, cat).l); let best = null;
+  const price = l => { const o = {}; l.forEach((i, j) => { for (const x of each[i]) { o[x.k] ??= { ...x, q: 0 }; o[x.k].q += x.q * [5, 2, 3][j]; } }); return sum(Object.values(o)) + vc; };
   for (let a = 0; a < c.length; a++) if (c[a].r.fz) for (let d = 0; d < c.length; d++) if (d !== a && c[d].r.fz) for (let b = 0; b < c.length; b++) if (b !== a && b !== d) {
-    const t = each[a] * 5 + each[b] * 2 + each[d] * 3 + vc, l = [a, b, d];
-    const s = l.reduce((x, i) => x + pen[i], 0) + (3 - new Set(l.map(i => kind(c[i].r))).size) * 0.6 + (t > bud * 1.2 ? 4 + (t - bud * 1.2) / 5 : t > bud ? 0.4 : 0);
+    const l = [a, b, d], t = price(l), s = l.reduce((x, i) => x + pen[i], 0) + (3 - new Set(l.map(i => kind(c[i].r))).size) * 0.6 + (t > bud * 1.2 ? 4 + (t - bud * 1.2) / 5 : t > bud ? 0.4 : 0);
     if (!best || s < best.s) best = { s, l };
   }
   return best && best.l.map(i => ({ id: c[i].r.id, me: c[i].f.m, she: c[i].r.w === 'dose' ? she : Math.max(1, Math.round(c[i].f.m * 0.75)) }));

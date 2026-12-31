@@ -2,6 +2,8 @@
 import * as C from './calc.js';
 import * as D from './dados.js';
 import * as F from './comida.js';
+import { PRECO, LOJA, DATA } from './precos.js';
+import { abre, limpa } from './cofre.js';
 
 export function mesa(X) {
   const { $, ic, esc, nf, seg, toast, persist, put, day, plan, open, shut, draw, U, WD, SD } = X;
@@ -15,23 +17,31 @@ export function mesa(X) {
   const who = () => S().other ? esc(S().other) : 'Outra pessoa';
   const wk = (k = wkey()) => S().weeks[k], wkey = () => U.pw ??= F.planWeek(T());
   const img = id => { if (!bufs[id]) return ''; if (!urls.has(id)) urls.set(id, URL.createObjectURL(new Blob([bufs[id]], { type: 'image/jpeg' }))); return urls.get(id); };
-  const bg = id => { const u = img(id); return u ? `background-image:url(${u})` : 'background:linear-gradient(140deg,#2c9d6c,#0b5a3a)'; };
+  const bg = id => { const u = img(id); return u ? `background-image:url(${u})` : 'background:linear-gradient(140deg,var(--p1),var(--p2))'; };
   const save = () => { persist(); draw(); };
   const stp = (a, v, step, lab, txt, w = 78) => `<span class="fx" style="gap:8px"><button class="ic sage" data-a="${a}" data-v="${v},-${step}" aria-label="Menos: ${lab}">${ic('less')}</button><b style="font-size:20px;min-width:${w}px;text-align:center" class="nm">${txt}</b><button class="ic sage" data-a="${a}" data-v="${v},${step}" aria-label="Mais: ${lab}">${ic('more')}</button></span>`;
   const re = h => { const y = $('#sheet').scrollTop, b = $('#shb'); if (b) { b.innerHTML = h; $('#sheet').scrollTop = y; } };
   const box = (h, t) => open(`<div id="shb">${h}</div>`, t);
 
   // ---------- Ficheiro das receitas ----------
-  function use(p) { cat = { ing: p.ing, rec: p.rec, by: Object.fromEntries(p.rec.map(r => [r.id, r])) }; for (const k in bufs) delete bufs[k]; for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); Object.assign(bufs, p.im); }
+  function use(p) { cat = { pr: PRECO, ing: p.ing, rec: p.rec, by: Object.fromEntries(p.rec.map(r => [r.id, r])) }; for (const k in bufs) delete bufs[k]; for (const u of urls.values()) URL.revokeObjectURL(u); urls.clear(); Object.assign(bufs, p.im); }
   async function load() { try { const p = await D.readRecipes(); if (p) use(p); } catch { /* a app funciona sem receitas */ } }
-  async function readFile(f) {
-    let p; toast('A ler as receitas…', 9000);
-    try { p = F.readPack(await f.text()); } catch { return toast('Este não é o ficheiro das receitas. Procura “Receitas-Marmitas”.', 4500); }
-    try { await D.putRecipes(p); } catch (e) { return toast(e.message === 'ocupado' ? 'A app está aberta noutra janela. Fecha-a e tenta outra vez.' : 'Não consegui guardar as receitas. Vê se tens espaço no telemóvel.', 4500); }
-    use(p); shut(); draw(); toast(`${p.rec.length} receitas prontas`);
+  let busy = false;
+  async function unlock() {
+    const c = $('#cod')?.value || ''; if (busy) return;
+    if (limpa(c).length !== 12) return toast('O código tem 12 letras e números.', 3500);
+    busy = true; toast('A abrir as receitas…', 20000);
+    try {
+      let b, t, p;
+      try { const r = await fetch('receitas.bin', { cache: 'no-store' }); if (!r.ok) throw 0; b = await r.arrayBuffer(); } catch { return toast('Não consegui ir buscar as receitas. Vê se tens internet e tenta outra vez.', 4500); }
+      try { t = await abre(b, c); } catch { return toast('Esse código não está certo. Confirma e tenta outra vez.', 4500); }
+      try { p = F.readPack(t); } catch { return toast('Não consegui ler as receitas. Atualiza a app e tenta outra vez.', 4500); }
+      try { await D.putRecipes(p); } catch (e) { return toast(e.message === 'ocupado' ? 'A app está aberta noutra janela. Fecha-a e tenta outra vez.' : 'Não consegui guardar as receitas. Vê se tens espaço no telemóvel.', 4500); }
+      use(p); shut(); draw(); toast(`${p.rec.length} receitas prontas`);
+    } finally { busy = false; }
   }
-  const fileB = (t, c = 'pr') => `<label class="pill ${c} wide fb">${t}<input type="file" accept=".json,application/json" data-rec="1" aria-label="${t}"></label>`;
-  const noCat = () => `<div class="gl c"><h2>Falta juntar as receitas</h2><p style="margin-top:6px">Só precisas de fazer isto uma vez. As receitas ficam guardadas neste telemóvel e não vão para a internet.</p><div style="margin:10px 0"><div class="li"><b>1.</b> Guarda o ficheiro <b>Receitas-Marmitas</b> na app Ficheiros.</div><div class="li"><b>2.</b> Toca no botão e escolhe-o.</div></div>${fileB('Escolher o ficheiro')}</div>`;
+  const codeB = () => `<label style="display:block;margin:12px 0"><span class="mut">Código</span><span class="fld"><input id="cod" maxlength="20" placeholder="xxxx-xxxx-xxxx" style="font-size:17px" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></span></label><button class="pill pr wide" data-a="unl">Abrir as receitas</button>`;
+  const noCat = () => `<div class="gl c"><h2>Abre as receitas</h2><p style="margin-top:6px">Escreve o código das receitas. Só precisas de o fazer uma vez neste telemóvel.</p>${codeB()}</div>`;
 
   // ---------- Hoje ----------
   const CARD = [['pa', 'Pequeno-almoço'], ['al', 'Almoço'], ['la', 'Lanche'], ['ja', 'Jantar']];
@@ -49,16 +59,16 @@ export function mesa(X) {
   }
   const eaten = (d = U.day) => (S().days[d]?.meals || []).reduce((a, m) => ({ k: a.k + m.k, p: a.p + m.p }), { k: 0, p: 0 });
   function ring() {
-    const e = eaten(), c = plan(), r = (R0, f, col) => { const l = 2 * Math.PI * R0; return `<circle cx="66" cy="66" r="${R0}" fill="none" stroke="rgba(10,80,50,.12)" stroke-width="12"/><circle class="r" cx="66" cy="66" r="${R0}" fill="none" stroke="${col}" stroke-width="12" stroke-linecap="round" opacity="${f ? 1 : 0}" stroke-dasharray="${l}" stroke-dashoffset="${l * (1 - Math.min(1, f))}" transform="rotate(-90 66 66)"/>`; };
+    const e = eaten(), c = plan(), r = (R0, f, col) => { const l = 2 * Math.PI * R0; return `<circle cx="66" cy="66" r="${R0}" fill="none" style="stroke:rgba(var(--a),.14)" stroke-width="12"/><circle class="r" cx="66" cy="66" r="${R0}" fill="none" style="stroke:${col}" stroke-width="12" stroke-linecap="round" opacity="${f ? 1 : 0}" stroke-dasharray="${l}" stroke-dashoffset="${l * (1 - Math.min(1, f))}" transform="rotate(-90 66 66)"/>`; };
     const left = c.k - e.k, lp = c.p - e.p;
-    return `<div class="fx"><svg width="118" height="118" viewBox="0 0 132 132" role="img" aria-label="${nf(e.k)} de ${nf(c.k)} kcal, ${nf(e.p)} de ${c.p} g de proteína">${r(58, e.k / c.k, '#0b7a4b')}${r(42, e.p / c.p, '#2795c9')}</svg><div class="f1" style="padding-left:6px"><div class="big" style="font-size:36px">${nf(e.k)}</div><p class="mut">de ${nf(c.k)} kcal</p><p style="margin-top:9px;font-weight:700;font-size:20px;color:#17648b">${nf(e.p)} g</p><p class="mut">de ${c.p} g de proteína</p></div></div>${e.k ? `<p class="mut" style="margin-top:12px">${left > 0 ? `Podes comer mais ${nf(left)} kcal` : 'Chegaste às calorias de hoje'}${lp > 0 ? `. Faltam ${nf(lp)} g de proteína.` : '. Proteína cumprida.'}</p>` : ''}`;
+    return `<div class="fx"><svg width="118" height="118" viewBox="0 0 132 132" role="img" aria-label="${nf(e.k)} de ${nf(c.k)} kcal, ${nf(e.p)} de ${c.p} g de proteína">${r(58, e.k / c.k, 'var(--ln)')}${r(42, e.p / c.p, '#2795c9')}</svg><div class="f1" style="padding-left:6px"><div class="big" style="font-size:36px">${nf(e.k)}</div><p class="mut">de ${nf(c.k)} kcal</p><p style="margin-top:9px;font-weight:700;font-size:20px;color:var(--blu)">${nf(e.p)} g</p><p class="mut">de ${c.p} g de proteína</p></div></div>${e.k ? `<p class="mut" style="margin-top:12px">${left > 0 ? `Podes comer mais ${nf(left)} kcal` : 'Chegaste às calorias de hoje'}${lp > 0 ? `. Faltam ${nf(lp)} g de proteína.` : '. Proteína cumprida.'}</p>` : ''}`;
   }
   function hojeMeals() {
     const L = cards(), ms = day().meals || [], ex = ms.filter(m => m.s === 'ex'), i = Math.min(U.car?.d === U.day ? U.car.i : next(), L.length - 1), fut = C.dow(U.day) > 4;
     return `<div class="fx sb" style="margin:18px 4px 10px"><h2 id="cht"></h2><span class="fx" style="gap:6px"><button class="ar gl" id="cl" data-a="mv" data-v="-1" aria-label="Refeição anterior">${ic('l')}</button><button class="ar gl" id="cr" data-a="mv" data-v="1" aria-label="Refeição seguinte">${ic('r')}</button></span></div>
 <div id="car" data-i="${i}">${L.map(([k, t]) => {
       const m = ms.find(x => x.s === k), p = planned(U.day, k), x = m || p, id = x?.id && R(x.id) ? x.id : null;
-      return `<article class="ph-c ${m ? 'd' : ''}" style="${id ? bg(id) : 'background:linear-gradient(140deg,#35a877,#0b5a3a)'}"><span class="top-l">${t}</span><h2 style="font-size:24px">${x ? esc(x.n) : fut && (k === 'al' || k === 'ja') ? 'Fim de semana livre' : k === 'pa' ? 'O que vais comer de manhã?' : k === 'la' ? 'Escolhe um lanche' : 'Ainda sem plano'}</h2><p style="font-size:14.5px;margin-top:2px">${x ? `${nf(x.k)} kcal, ${nf(x.p)} g de proteína${!m && p.u ? `, ${p.u}` : ''}` : 'Escolhe uma receita ou escreve o que comeste'}</p><div class="fx" style="margin-top:13px">${x ? `<button class="pill f1 ${m ? 'gp' : 'solid'}" style="text-align:center" data-a="${m ? 'mdel' : 'comi'}" data-v="${m ? ms.indexOf(m) : k}">${m ? 'Comido, anular' : 'Já comi'}</button>${id ? `<button class="pill gp" data-a="rec" data-v="${id}">Receita</button>` : ''}` : `<button class="pill f1 solid" style="text-align:center" data-a="pick" data-v="${k}">Escolher</button>`}</div></article>`;
+      return `<article class="ph-c ${m ? 'd' : ''}" style="${id ? bg(id) : 'background:linear-gradient(140deg,var(--p1),var(--p2))'}"><span class="top-l">${t}</span><h2 style="font-size:24px">${x ? esc(x.n) : fut && (k === 'al' || k === 'ja') ? 'Fim de semana livre' : k === 'pa' ? 'O que vais comer de manhã?' : k === 'la' ? 'Escolhe um lanche' : 'Ainda sem plano'}</h2><p style="font-size:14.5px;margin-top:2px">${x ? `${nf(x.k)} kcal, ${nf(x.p)} g de proteína${!m && p.u ? `, ${p.u}` : ''}` : 'Escolhe uma receita ou escreve o que comeste'}</p><div class="fx" style="margin-top:13px">${x ? `<button class="pill f1 ${m ? 'gp' : 'solid'}" style="text-align:center" data-a="${m ? 'mdel' : 'comi'}" data-v="${m ? ms.indexOf(m) : k}">${m ? 'Comido, anular' : 'Já comi'}</button>${id ? `<button class="pill gp" data-a="rec" data-v="${id}">Receita</button>` : ''}` : `<button class="pill f1 solid" style="text-align:center" data-a="pick" data-v="${k}">Escolher</button>`}</div></article>`;
     }).join('')}</div>
 <div class="fx sb" style="margin:-4px 2px 10px"><button class="dn" data-a="pick" data-v="" id="alt">Comi outra coisa</button><button class="dn" data-a="pick" data-v="ex">Juntar extra</button></div>
 ${ex.length ? `<div class="gl c" style="padding-block:6px">${ex.map(m => `<div class="lrw fx sb"><span class="f1"><b>${esc(m.n)}</b><span class="mut" style="display:block">${nf(m.k)} kcal, ${nf(m.p)} g de proteína</span></span><button class="dn" data-a="mdel" data-v="${ms.indexOf(m)}" aria-label="Tirar ${esc(m.n)}">Tirar</button></div>`).join('')}</div>` : ''}${ice()}`;
@@ -107,12 +117,12 @@ ${cat ? `<h2>Ou escolhe uma receita</h2>${mine.length && !U.pq ? mine.map(id => 
   const whole = w => w.r.every(v => R(v.id));
   function semana() {
     const w = wk(); if (!w) return weekSeg() + noPlan();
-    if (!whole(w)) return weekSeg() + `<div class="gl c"><p>Este plano tem receitas que não estão no ficheiro deste telemóvel.</p>${fileB('Escolher o ficheiro das receitas')}<button class="pill lnk" data-a="sug">Fazer um plano novo</button></div>`;
+    if (!whole(w)) return weekSeg() + `<div class="gl c"><p>Este plano tem receitas que não estão neste telemóvel.</p>${codeB()}<button class="pill lnk" data-a="sug">Fazer um plano novo</button></div>`;
     const d = U.pd ?? (C.monday(T()) === wkey() ? C.dow(T()) : 0), date = i => C.parse(C.add(wkey(), i)).getDate();
     const card = (j, t) => { const i = w.sl[j], v = w.r[i], r = R(v.id), warn = d > 2 && !r.fz; return `<div class="gl c" style="padding:12px"><button class="fx w100" data-a="rec" data-v="${r.id}"><span class="th" style="${bg(r.id)}"></span><span class="f1"><span class="mut">${t}</span><b style="display:block;font-size:18px;letter-spacing:-.3px;line-height:1.2">${esc(r.n)}</b><span class="mut">${kcal(v)}</span></span></button>${warn ? `<p class="tip" style="margin:10px 0 0">Esta receita não congela bem. Fica melhor de segunda a quarta.</p>` : ''}${split(w, i)}<button class="dn" style="width:100%;margin-top:4px" data-a="slot" data-v="${j}">Mudar esta refeição</button></div>`; };
     return `${weekSeg()}<div class="days">${SD.map((x, i) => `<button class="${i === d ? 'on' : ''}" data-a="pd" data-v="${i}" aria-label="${WD[i]}">${x}<b>${date(i)}</b></button>`).join('')}</div>${d > 4 ? idea(d) : `<div class="fx sb" style="margin:0 4px 10px"><h2>${C.add(wkey(), d) === T() ? 'Hoje' : WD[d]}</h2><span class="tag ${d > 2 ? 'ice' : ''}">${d > 2 ? 'Vem do congelador' : 'No frigorífico'}</span></div>${card(d * 2, 'Almoço')}${card(d * 2 + 1, 'Jantar')}`}
 <div class="gl c"><div class="fx sb"><h2>As 3 receitas</h2><span class="mut">20 marmitas</span></div>${w.r.map((v, i) => { const r = R(v.id), n = F.count(w, i) * 2, o = F.fit(r, Q()).ok; return `<div class="lrw fx"><button class="fx f1" data-a="rec" data-v="${r.id}"><span class="th sm" style="${bg(r.id)}"></span><span class="f1"><b>${esc(r.n)}</b><span class="mut" style="display:block">${n} marmitas${o ? ', aconselhada' : ''}</span></span></button><button class="dn" data-a="swap" data-v="${i}">Trocar</button></div>`; }).join('')}<button class="pill sage wide dk" data-a="sug">Outra sugestão</button></div>
-<button class="gl c fx w100" style="text-align:left" data-a="vege"><span class="ic sage dk">${ic('leg')}</span><span class="f1"><b>Mais legumes</b><span class="mut" style="display:block">${F.vegT(w) ? w.v.s.join(', ') : 'Juntar às marmitas'}</span></span><b class="dk">Mudar</b></button>`;
+<button class="gl c fx w100" style="text-align:left" data-a="vege"><span class="ic sage dk">${ic('leg')}</span><span class="f1"><b>Mais legumes</b><span class="mut" style="display:block">${F.vegT(w) ? w.v.s.join(', ') : 'Juntar às marmitas'}</span></span><b class="dk">Mudar</b></button>${sendB}`;
   }
   function idea(d) {
     const l = cat.rec.filter(r => r.c === 'r').map(r => ({ r, f: F.fit(r, Q()) })).filter(x => !x.r.bad && !x.r.no && (!x.r.m || x.f.ok) && x.f.s < 3), x = l[(U.idea * 5 + d * 3) % l.length]; if (!x) return '';
@@ -123,7 +133,7 @@ ${cat ? `<h2>Ou escolhe uma receita</h2>${mine.length && !U.pq ? mine.map(id => 
   function cozinhar() {
     const w = wk(); if (!w || !whole(w)) return weekSeg() + (w ? '' : noPlan());
     const o = order(w), tot = o.length + (F.vegT(w) ? 1 : 0), done = o.filter(i => w.ok.includes(w.r[i].id)).length + (F.vegT(w) && w.ok.includes('v') ? 1 : 0), fr = [0, 1, 2].reduce((a, i) => a + F.cold(w, i), 0) * 2, c = resume();
-    return `${weekSeg()}${c ? X.row('cres', 'r', `Continuar: ${esc(R(c.id).n)}`, `Ficaste no passo ${Math.min(c.i + 1, R(c.id).s.length)}`) : ''}<h2 style="margin:0 4px 3px;font-size:22px">${wkey() > T() ? 'Para cozinhar no domingo' : 'Vais cozinhar'}</h2><p class="mut" style="margin:0 4px 14px">Segue esta ordem. Toca num prato para abrir o guião.</p>${o.map((i, j) => { const r = R(w.r[i].id), ok = w.ok.includes(r.id); return `<button class="ph-c rc" style="${bg(r.id)}" data-a="rec" data-v="${r.id}"><span class="top-l">${ok ? 'Feito' : `${j + 1}.º a fazer`}</span><h2>${esc(r.n)}</h2><span style="font-size:14.5px;margin-top:3px">${F.count(w, i) * 2} marmitas. ${daysOf(w, i)}</span></button>`; }).join('')}${F.vegT(w) ? X.row('vgr', 'leg', 'Legumes assados', w.ok.includes('v') ? 'Feito' : 'Para juntar às marmitas, 25 min', w.ok.includes('v') ? ic('ok') : '') : ''}<div class="gl c"><div class="fx sb"><h2>Depois de cozinhar</h2><span class="mut">${done} de ${tot} feitos</span></div><p class="mut" style="margin:4px 0 10px">Guarda tudo no frio em menos de 2 horas.</p><div class="two"><div class="mini"><b>${fr}</b><span class="mut">no frigorífico, segunda a quarta</span></div><div class="mini" style="color:#0e4c84"><b>${20 - fr}</b><span class="mut">no congelador, quinta e sexta</span></div></div></div>`;
+    return `${weekSeg()}${c ? X.row('cres', 'r', `Continuar: ${esc(R(c.id).n)}`, `Ficaste no passo ${Math.min(c.i + 1, R(c.id).s.length)}`) : ''}<h2 style="margin:0 4px 3px;font-size:22px">${wkey() > T() ? 'Para cozinhar no domingo' : 'Vais cozinhar'}</h2><p class="mut" style="margin:0 4px 14px">Segue esta ordem. Toca num prato para abrir o guião.</p>${o.map((i, j) => { const r = R(w.r[i].id), ok = w.ok.includes(r.id); return `<button class="ph-c rc" style="${bg(r.id)}" data-a="rec" data-v="${r.id}"><span class="top-l">${ok ? 'Feito' : `${j + 1}.º a fazer`}</span><h2>${esc(r.n)}</h2><span style="font-size:14.5px;margin-top:3px">${F.count(w, i) * 2} marmitas. ${daysOf(w, i)}</span></button>`; }).join('')}${F.vegT(w) ? X.row('vgr', 'leg', 'Legumes assados', w.ok.includes('v') ? 'Feito' : 'Para juntar às marmitas, 25 min', w.ok.includes('v') ? ic('ok') : '') : ''}<div class="gl c"><div class="fx sb"><h2>Depois de cozinhar</h2><span class="mut">${done} de ${tot} feitos</span></div><p class="mut" style="margin:4px 0 10px">Guarda tudo no frio em menos de 2 horas.</p><div class="two"><div class="mini"><b>${fr}</b><span class="mut">no frigorífico, segunda a quarta</span></div><div class="mini" style="color:var(--ice)"><b>${20 - fr}</b><span class="mut">no congelador, quinta e sexta</span></div></div></div>`;
   }
   // Pequeno-almoço e lanches, só de quem usa este telemóvel
   function lanches() {
@@ -202,21 +212,40 @@ ${r.alt ? `<p class="tip" style="margin-top:12px"><b>Sem proteína em pó?</b> P
 
   // ---------- Compras ----------
   const shopOf = k => { const l = S().shops, a = S().at[k]; return l.includes(a) ? a : l[0]; };
-  const line = (x, w, multi, sh) => `<div class="meal fx ${w.got.includes(x.k) ? 'd' : ''}" style="min-height:48px;padding:4px 0"><button class="fx f1" style="min-height:44px" data-a="got" data-v="${esc(x.k)}" aria-pressed="${w.got.includes(x.k)}">${ck}<span class="f1 nm">${esc(x.n)}<span class="mut" style="display:block">${x.u ? F.qty(x.q, x.u) : `Para ${esc(x.r)}`}</span></span></button>${multi ? `<button class="att" data-a="at" data-v="${esc(x.k)}">${sh}</button>` : ''}</div>`;
-  function budget(w) {
-    const t = F.sum(F.shop(w, cat).l), lim = w.bud * 1.2;
-    return `<div class="fx sb"><div><div class="big">${nf(t)}<small> €</small></div><p class="mut">total estimado</p></div><div style="text-align:right"><b style="font-size:20px">${w.bud} €</b><p class="mut">margem até ${nf(lim)} €</p></div></div><div class="bar" style="margin-top:14px"><i style="width:${Math.min(100, t / lim * 100)}%"></i></div><p class="mut" style="margin-top:9px">${t > lim ? `Passa ${nf(Math.max(1, t - lim))} €. Sobe o valor ou pede outra sugestão.` : t > w.bud ? 'Dentro da margem para variações de preço.' : 'Cabe no orçamento.'}</p>`;
+  const eur = v => `${v.toLocaleString('pt-PT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`, haveIt = (w, x) => (w.have || []).includes(x.k);
+  const dia = () => C.parse(DATA).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long', year: 'numeric' });
+  const allL = w => [...F.shop(w, cat).l, ...F.shopSnacks(w, cat).l];
+  // De onde vem o preço de um produto, e porquê
+  function priceI(x) {
+    const p = PRECO[x.id]; if (!p) return `<p class="mut">Não encontrei o preço deste produto à venda. Não entra no total.</p>`;
+    const [, , c, sz, st, n, u, why] = p, [ln, base] = LOJA[st], pc = x.b ? F.packs(x) : 0;
+    return `<p><b>${esc(n)}</b>, ${ln}</p><p class="mut">${sz === 'kg' ? `${eur(c)} por kg` : `${eur(c)}, ${sz}`}${sz !== 'kg' && (x.u === 'g' || x.u === 'ml') && !/100 g faz/.test(why) ? `. Sai a ${eur(x.e * 1000)} por ${x.u === 'g' ? 'kg' : 'litro'}` : ''}</p><p style="margin-top:6px">Precisam de ${F.qty(x.q, x.u)}${pc ? `: ${pc} ${pc === 1 ? 'embalagem' : 'embalagens'}` : ''}. <b>${eur(F.cost(x))}</b></p>${why ? `<p class="mut" style="margin-top:4px">${why}</p>` : ''}<a href="${base}${u}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 0;color:var(--gd);font-weight:600">Ver no site do ${ln}</a>`;
   }
-  const lBar = w => { const t = F.sum(F.shopSnacks(w, cat).l), d = t - w.lb; return `<div class="fx sb"><span><b style="font-size:26px;letter-spacing:-.8px">${nf(t)} €</b><span class="mut" style="display:block">total estimado</span></span><span style="text-align:right"><b style="font-size:18px">${w.lb} €</b><span class="mut" style="display:block">só para ti</span></span></div><div class="bar" style="margin:10px 0 8px"><i style="width:${Math.min(100, t / w.lb * 100)}%"></i></div><p class="mut">${d > 0.5 ? `Passa ${nf(Math.max(1, Math.round(d)))} €. Tira uma receita ou sobe o valor.` : 'Cabe neste orçamento.'}</p>`; };
+  const line = (x, w, multi, sh) => `<div class="meal fx ${w.got.includes(x.k) ? 'd' : ''}" style="min-height:48px;padding:4px 0"><button class="fx f1" style="min-height:44px" data-a="got" data-v="${esc(x.k)}" aria-pressed="${w.got.includes(x.k)}">${ck}<span class="f1 nm">${esc(x.n)}<span class="mut" style="display:block">${x.u ? F.qty(x.q, x.u) : `Para ${esc(x.r)}`}</span></span></button>${x.u && cat.pr ? `<button class="dn" style="font-variant-numeric:tabular-nums;white-space:nowrap" data-a="pre" data-v="${esc(x.k)}" aria-label="Preço de ${esc(x.n)}">${haveIt(w, x) ? 'Tenho' : x.np ? 'Sem preço' : eur(F.cost(x))}</button>` : ''}${multi ? `<button class="att" data-a="at" data-v="${esc(x.k)}">${sh}</button>` : ''}</div>`;
+  function budget(w) {
+    const l = F.shop(w, cat).l, t = F.sum(l, w.have), us = F.sum(l, w.have, F.used), lim = w.bud * 1.2;
+    return `<div class="fx sb"><div><div class="big">${nf(t)}<small> €</small></div><p class="mut">a pagar na caixa</p></div><div style="text-align:right"><b style="font-size:20px">${w.bud} €</b><p class="mut">margem até ${nf(lim)} €</p></div></div><div class="bar" style="margin-top:14px"><i style="width:${Math.min(100, t / lim * 100)}%"></i></div><p class="mut" style="margin-top:9px">${t > lim ? `Passa ${nf(Math.max(1, t - lim))} €. Sobe o valor ou pede outra sugestão.` : t > w.bud ? 'Dentro da margem para variações de preço.' : 'Cabe no orçamento.'}${t - us > 1 ? ` Esta semana gastam ${nf(us)} € de comida. O resto das embalagens fica para depois.` : ''}</p>`;
+  }
+  const lBar = w => { const l = F.shopSnacks(w, cat).l, t = F.sum(l, w.have), us = F.sum(l, w.have, F.used), d = t - w.lb; return `<div class="fx sb"><span><b style="font-size:26px;letter-spacing:-.8px">${nf(t)} €</b><span class="mut" style="display:block">a pagar na caixa</span></span><span style="text-align:right"><b style="font-size:18px">${w.lb} €</b><span class="mut" style="display:block">só para ti</span></span></div><div class="bar" style="margin:10px 0 8px"><i style="width:${Math.min(100, t / w.lb * 100)}%"></i></div><p class="mut">${d > 0.5 ? `Passa ${nf(Math.max(1, Math.round(d)))} €. Marca o que já tens em casa, tira uma receita ou sobe o valor.` : 'Cabe neste orçamento.'}${t - us > 1 ? ` Esta semana gastas ${nf(us)} €. O resto fica para depois.` : ''}</p>`; };
   function compras() {
     const top = `<div class="top"><div><p>Para os dois</p><h1>Compras</h1></div></div>`; if (!cat) return top + noCat();
     const w = wk(); if (!w || !whole(w)) return top + weekSeg() + noPlan();
     const { l, x } = F.shop(w, cat), sh = S().shops, multi = sh.length > 1, secs = multi ? sh : [...new Set(['Talho e peixaria', 'Fruta e legumes', 'Laticínios e ovos', 'Mercearia', ...l.map(v => v.s)])], ls = F.shopSnacks(w, cat), nl = Object.keys(w.ls).length, got = l.filter(v => w.got.includes(v.k)).length;
-    return `${top}${weekSeg()}<div class="sh">${D.SHOPS.map(n => `<button class="pill gl ${sh.includes(n) ? 'on' : ''}" data-a="shop" data-v="${n}" aria-pressed="${sh.includes(n)}">${n}</button>`).join('')}</div><div class="gl c"><div id="ba">${budget(w)}</div><input type="range" min="30" max="200" step="5" value="${w.bud}" id="bud" aria-label="Orçamento da semana"><p class="mut">Preços aproximados, não são os da loja.${x.length ? ' Alguns produtos não têm preço.' : ''}</p></div>
+    return `${top}${weekSeg()}<div class="sh">${D.SHOPS.map(n => `<button class="pill gl ${sh.includes(n) ? 'on' : ''}" data-a="shop" data-v="${n}" aria-pressed="${sh.includes(n)}">${n}</button>`).join('')}</div><div class="gl c"><div id="ba">${budget(w)}</div><input type="range" min="30" max="200" step="5" value="${w.bud}" id="bud" aria-label="Orçamento da semana"><p class="mut">Preços do Pingo Doce e do Continente, vistos a ${dia()}. Conta embalagens inteiras.${l.some(v => v.np) || x.length ? ' Alguns produtos não têm preço.' : ''}</p><button class="pill sage wide dk" data-a="prs">De onde vêm os preços</button></div>
 <div class="fx sb" style="margin:0 4px 10px"><h2>Lista</h2><span class="mut">${got} de ${l.length}</span></div>${multi ? '<p class="mut" style="margin:0 4px 10px">Toca no nome da loja para mudar o produto de sítio.</p>' : ''}${secs.map(c => { const q = l.filter(v => (multi ? shopOf(v.k) : v.s) === c); return q.length ? `<div class="gl c" style="padding-block:9px"><div class="fx sb" style="padding:8px 0 2px"><b>${esc(c)}</b><span class="mut">${q.filter(v => w.got.includes(v.k)).length} de ${q.length}</span></div>${q.map(v => line(v, w, multi, c)).join('')}</div>` : ''; }).join('')}
-<div class="gl c" style="padding-block:9px"><b style="display:block;padding:8px 0 2px">Vê se tens em casa</b>${x.map(v => line(v, w)).join('')}<p class="mut" style="padding:6px 0 8px">Azeite, sal, pimenta, paprika, alho em pó, orégãos e salsa.</p></div>
+<div class="gl c" style="padding-block:9px"><b style="display:block;padding:8px 0 2px">Vê se tens em casa</b>${x.map(v => line(v, w)).join('')}<p class="mut" style="padding:6px 0 8px">Azeite, sal, pimenta, paprika, alho em pó, orégãos e salsa.</p></div>${sendB}
 ${S().snk ? `<div class="gl c" style="margin-top:14px"><button class="fx sb w100" style="text-align:left;min-height:44px" data-a="lo" aria-expanded="${U.lo}"><span><b style="font-size:18px">Pequeno-almoço e lanches, só para ti</b><span class="mut" style="display:block">${U.lo ? 'Toca para esconder' : nl ? `${nl} ${nl === 1 ? 'receita' : 'receitas'}. Toca para ver` : 'Nada escolhido'}</span></span><span style="display:grid;transition:.25s;transform:rotate(${U.lo ? 90 : 0}deg)">${ic('r')}</span></button>${U.lo ? `${nl ? `<div id="lba" style="margin-top:12px">${lBar(w)}</div><input type="range" id="lbud" min="5" max="60" step="5" value="${w.lb}" aria-label="Orçamento dos lanches">${[...ls.l, ...ls.x].map(v => line(v, w)).join('')}` : ''}<button class="pill sage wide dk" data-a="lan">Escolher receitas</button>` : ''}</div>` : ''}`;
   }
+
+  // ---------- Enviar por mensagem: nunca leva pesos, calorias nem os lanches ----------
+  const dm = d => C.parse(d).toLocaleDateString('pt-PT', { day: 'numeric', month: 'long' });
+  const planT = w => `Marmitas de ${dm(wkey())} a ${dm(C.add(wkey(), 4))}\n\n` + [0, 1, 2, 3, 4].map(d => `${WD[d]}\nAlmoço: ${R(w.r[w.sl[d * 2]].id).n}\nJantar: ${R(w.r[w.sl[d * 2 + 1]].id).n}`).join('\n\n');
+  function listT(w) {
+    const { l, x } = F.shop(w, cat), multi = S().shops.length > 1, g = {}; for (const v of l) if (!w.got.includes(v.k) && !haveIt(w, v)) (g[multi ? shopOf(v.k) : v.s] ??= []).push(`- ${v.n}, ${F.qty(v.q, v.u)}`);
+    const c = x.filter(v => !w.got.includes(v.k)).map(v => `- ${v.n}`); if (c.length) g['Ver se há em casa'] = [...new Set(c)];
+    return 'Compras\n\n' + (Object.entries(g).map(([k, v]) => `${k}\n${v.join('\n')}`).join('\n\n') || 'Já está tudo comprado.');
+  }
+  const sendB = `<button class="pill sage wide dk" data-a="send" style="margin-bottom:12px">Enviar por mensagem</button>`;
 
   // ---------- Ações ----------
   // Mudar as quantidades desfaz o peso da comida já registado para essa receita
@@ -262,9 +291,18 @@ ${S().snk ? `<div class="gl c" style="margin-top:14px"><button class="fx sb w100
     cn: v => { U.ck.i = Math.max(0, U.ck.i + +v); keepC(); cook(); },
     cf: () => { const r = R(U.ck.id), { w, i } = scale(r); if (w && (i >= 0 || w.ls[r.id]) && !w.ok.includes(r.id)) w.ok.push(r.id); cookClose(true); persist(); toast('Está feito'); },
     ts: v => { try { snd ??= new (window.AudioContext || window.webkitAudioContext)(); snd.resume(); } catch { /* sem som */ } U.tm = Date.now() + v * 6e4; tick(); toast('Deixa a app aberta para ouvires o aviso', 3000); }, tx: () => { U.tm = null; $('#tmr').innerHTML = ''; },
+    pre: k => { const w = wk(), x = allL(w).find(v => v.k === k); if (x) open(`${priceI(x)}<button class="pill ${haveIt(w, x) ? 'sage dk' : 'pr'} wide" data-a="hav" data-v="${esc(k)}">${haveIt(w, x) ? 'Afinal não tenho' : 'Já tenho em casa'}</button>`, x.n); },
+    hav: k => { const w = wk(); w.have = haveIt(w, { k }) ? w.have.filter(v => v !== k) : [...(w.have || []), k]; shut(); save(); },
+    prs: () => { const w = wk(), a = allL(w).filter((x, i, l) => l.findIndex(v => v.id === x.id) === i); open(`<p>Vi cada preço nos sites do Pingo Doce e do Continente a ${dia()}. São preços normais da marca da loja, sempre que há.</p><p class="mut" style="margin:8px 0 12px">Os preços mudam e podem ser diferentes na tua loja. Na Mercadona e no Lidl não os consegui ver. O peso de cada peça de fruta ou legume é o que a loja indica.</p>${a.map(x => `<div class="lrw"><b style="display:block;font-size:18px">${esc(x.n)}</b>${priceI(x)}</div>`).join('')}`, 'De onde vêm os preços'); },
     got: k => { const w = wk(); w.got = w.got.includes(k) ? w.got.filter(x => x !== k) : [...w.got, k]; save(); },
     shop: n => { const s = S(); if (s.shops.includes(n)) { if (s.shops.length > 1) s.shops = s.shops.filter(x => x !== n); } else s.shops.push(n); save(); },
     at: k => { const l = S().shops; S().at[k] = l[(l.indexOf(shopOf(k)) + 1) % l.length]; save(); }, lo: () => { U.lo = !U.lo; draw(); },
+    unl: unlock,
+    send: () => open(`<p>Não leva pesos, calorias nem os teus lanches.</p><button class="pill pr wide" data-a="sgo" data-v="pl">Plano e compras</button><button class="pill sage dk wide" data-a="sgo" data-v="l">Só as compras</button>`, 'Enviar por mensagem'),
+    sgo: async v => {
+      const w = wk(), text = (v === 'pl' ? planT(w) + '\n\n' : '') + listT(w);
+      try { if (navigator.share) await navigator.share({ text }); else { await navigator.clipboard.writeText(text); toast('Copiado. Cola na mensagem.', 3000); } shut(); } catch (e) { if (e.name !== 'AbortError') toast('Não consegui enviar. Tenta outra vez.', 3500); }
+    },
     snk: () => { S().snk = !S().snk; save(); },
   };
   let nt;
@@ -283,7 +321,7 @@ ${S().snk ? `<div class="gl c" style="margin-top:14px"><button class="fx sb w100
     } else return false;
     return true;
   }
-  const change = t => { if (t.dataset.rec && t.files?.[0]) { readFile(t.files[0]); t.value = ''; return true; } if (t.id === 'bud' || t.id === 'lbud') { persist(); return true; } return false; };
-  const settings = () => `<div class="gl c" style="padding-block:8px"><button class="li fx sb" style="min-height:56px;text-align:left" data-a="snk" aria-pressed="${S().snk}"><span class="f1"><b>Pequeno-almoço e lanches</b><span class="mut" style="display:block">${S().snk ? 'Ligado, só neste telemóvel' : 'Desligado'}</span></span><span class="sw ${S().snk ? 'on' : ''}"></span></button><div class="li"><b>Receitas</b><span class="mut" style="display:block">${cat ? `${cat.rec.length} guardadas neste telemóvel` : 'Ainda não estão neste telemóvel'}</span>${fileB(cat ? 'Trocar o ficheiro' : 'Escolher o ficheiro', 'sage dk')}</div></div>`;
+  const change = t => { if (t.id === 'bud' || t.id === 'lbud') { persist(); return true; } return false; };
+  const settings = () => `<div class="gl c" style="padding-block:8px"><button class="li fx sb" style="min-height:56px;text-align:left" data-a="snk" aria-pressed="${S().snk}"><span class="f1"><b>Pequeno-almoço e lanches</b><span class="mut" style="display:block">${S().snk ? 'Ligado, só neste telemóvel' : 'Desligado'}</span></span><span class="sw ${S().snk ? 'on' : ''}"></span></button><div class="li"><b>Receitas</b><span class="mut" style="display:block">${cat ? `${cat.rec.length} guardadas neste telemóvel` : 'Ainda não estão neste telemóvel'}</span>${cat ? '' : codeB()}</div></div>`;
   return { load, ring, hojeMeals, carousel, eaten, plano, compras, settings, A, input, change };
 }

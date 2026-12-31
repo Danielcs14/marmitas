@@ -1,10 +1,13 @@
 // Guarda tudo só neste aparelho. Cada gravação fica em dois sítios (localStorage e IndexedDB).
 import { VEG } from './comida.js';
 export const VERSION = 1;
-const LS = 'marmitas-dados', DB = 'marmitas';
-let dbp;
-const db = () => dbp ??= new Promise((ok, no) => {
-  const r = indexedDB.open(DB, 2); let late = false;
+// Cada perfil tem os seus dados à parte, em sítios com nomes diferentes. O primeiro fica nos nomes de sempre.
+const PK = 'marmitas-perfil', PL = 'marmitas-perfis', PID = /^p\d{1,14}$/, get = k => { try { return localStorage.getItem(k); } catch { return null; } };
+export const current = PID.test(get(PK) || '') ? get(PK) : '';
+export const own = k => current ? `${k}-${current}` : k;
+const LS = own('marmitas-dados'), MAIN = 'marmitas', DB = own(MAIN), dbs = {};
+const db = name => dbs[name] ??= new Promise((ok, no) => {
+  const r = indexedDB.open(name, 2); let late = false;
   r.onupgradeneeded = () => {
     if (!r.result.objectStoreNames.contains('estado')) r.result.createObjectStore('estado');
     if (!r.result.objectStoreNames.contains('fotos')) r.result.createObjectStore('fotos', { keyPath: 'id' });
@@ -14,11 +17,11 @@ const db = () => dbp ??= new Promise((ok, no) => {
   // (uma janela adormecida pode nem avisar, por isso há também um limite de tempo)
   const busy = () => { late = true; no(new Error('ocupado')); }, tm = setTimeout(busy, 2500);
   r.onblocked = busy;
-  r.onsuccess = () => { clearTimeout(tm); if (late) { dbp = Promise.resolve(r.result); late = false; dispatchEvent(new Event('marmitas-pronta')); } r.result.onversionchange = () => { r.result.close(); dbp = null; }; ok(r.result); };
-  r.onerror = () => { clearTimeout(tm); dbp = null; no(r.error); };
+  r.onsuccess = () => { clearTimeout(tm); if (late) { dbs[name] = Promise.resolve(r.result); late = false; dispatchEvent(new Event('marmitas-pronta')); } r.result.onversionchange = () => { r.result.close(); dbs[name] = null; }; ok(r.result); };
+  r.onerror = () => { clearTimeout(tm); dbs[name] = null; no(r.error); };
 });
-const run = async (store, mode, fn) => {
-  const d = await db();
+const run = async (store, mode, fn, name = DB) => {
+  const d = await db(name);
   return new Promise((ok, no) => {
     const t = d.transaction(store, mode), q = fn(t.objectStore(store));
     t.oncomplete = () => ok(q?.result);
@@ -43,7 +46,7 @@ function week(w) {
   const r = list(w?.r, 3, v => v && ID.test(v.id) && n(v.me, 0.1, 12) && n(v.she, 0.1, 12)).map(v => ({ id: v.id, me: v.me, she: v.she }));
   const sl = list(w?.sl, 10, v => [0, 1, 2].includes(v)); if (r.length !== 3 || new Set(r.map(v => v.id)).size !== 3 || sl.length !== 10) return;
   const vs = list(w.v?.s, 6, v => VEG.includes(v));
-  return { r, sl, v: { me: n(w.v?.me, 0, 300) ?? 0, she: n(w.v?.she, 0, 300) ?? 0, s: vs.length ? vs : ['Brócolos'] }, bud: n(w.bud, 20, 300) ?? 100, got: list(w.got, 200, short), pot: nums(w.pot, 3, 200, 20000, ID), ok: list(w.ok, 30, short), ls: nums(w.ls, 20, 1, 7, ID), lb: n(w.lb, 5, 100) ?? 20 };
+  return { r, sl, v: { me: n(w.v?.me, 0, 300) ?? 0, she: n(w.v?.she, 0, 300) ?? 0, s: vs.length ? vs : ['Brócolos'] }, bud: n(w.bud, 20, 300) ?? 100, got: list(w.got, 200, short), have: list(w.have, 200, short), pot: nums(w.pot, 3, 200, 20000, ID), ok: list(w.ok, 30, short), ls: nums(w.ls, 20, 1, 7, ID), lb: n(w.lb, 5, 100) ?? 20 };
 }
 export function clean(x) {
   if (!x || x.app !== 'marmitas' || !Number.isInteger(x.v)) throw new Error('formato');
@@ -141,8 +144,37 @@ export async function shrink(file) {
 }
 
 // Receitas: ficam só neste telemóvel, à parte dos registos. Um ficheiro novo substitui o anterior.
-export const readRecipes = () => run('receitas', 'readonly', o => o.get('ficheiro'));
-export const putRecipes = p => run('receitas', 'readwrite', o => o.put(p, 'ficheiro'));
+export const readRecipes = () => run('receitas', 'readonly', o => o.get('ficheiro'), MAIN);
+export const putRecipes = p => run('receitas', 'readwrite', o => o.put(p, 'ficheiro'), MAIN);
+
+// ---------- Perfis ----------
+const ids = l => (Array.isArray(l) ? l : []).filter(p => p && PID.test(p.id)).slice(0, 12).map(p => ({ id: p.id, n: txt(p.n, 20) || '' }));
+async function readList() {
+  let a = []; try { a = ids(JSON.parse(get(PL))); } catch { /* usa a outra cópia */ }
+  if (!a.length) a = ids(await run('estado', 'readonly', o => o.get('perfis'), MAIN).catch(() => []));
+  return a;
+}
+async function writeList(l) { localStorage.setItem(PL, JSON.stringify(l)); await run('estado', 'readwrite', o => o.put(l, 'perfis'), MAIN); }
+const nameIn = k => { try { return txt(JSON.parse(get(k)).profile.name, 20) || ''; } catch { return ''; } };
+export async function profiles() {
+  const l = await readList();
+  return [{ id: '', n: nameIn('marmitas-dados') }, ...l.map(p => ({ id: p.id, n: nameIn('marmitas-dados-' + p.id) || p.n }))];
+}
+export function switchTo(id) { if (id) localStorage.setItem(PK, id); else localStorage.removeItem(PK); }
+export async function addProfile() {
+  const l = await readList(); if (l.length > 10) throw new Error('cheio');
+  const id = 'p' + Date.now(); await writeList([...l, { id, n: '' }]); switchTo(id);
+}
+// Apaga só os registos e as fotos do perfil aberto. As receitas e os outros perfis ficam.
+export async function wipe() {
+  await queue.catch(() => {});
+  await run('fotos', 'readwrite', o => o.clear());
+  await run('estado', 'readwrite', o => { const q = o.get('perfis'); q.onsuccess = () => { o.clear(); if (q.result) o.put(q.result, 'perfis'); }; });
+  localStorage.removeItem(LS);
+}
+export async function dropProfile() {
+  if (!current) return; await wipe(); await writeList((await readList()).filter(p => p.id !== current)); switchTo(''); indexedDB.deleteDatabase(DB);
+}
 
 const b64 = buf => { const u = new Uint8Array(buf); let t = ''; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(t); };
 const un64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0)).buffer;

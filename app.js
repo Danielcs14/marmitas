@@ -1,4 +1,5 @@
 import * as C from './calc.js';
+import * as X from './extra.js';
 import * as D from './dados.js';
 import { STUDIES, CHOICES } from './estudos.js';
 import { mesa } from './mesa.js';
@@ -7,9 +8,9 @@ const $ = q => document.querySelector(q);
 const I = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.600 18.400 7 17M17 7l1.400-1.400"/>', up: '<path d="M4 17l5-5 4 3 7-8"/><path d="M15 7h5v5"/>', ok: '<path d="M5 12.500l4.500 4.500L19 7.500"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4.500 20c1-4 4-6 7.500-6s6.500 2 7.500 6"/>',
   Corrida: '<circle cx="15" cy="4.500" r="1.800"/><path d="M7 9l4-2 3 2-2.500 5 3.500 2.500V21M11.500 14L9 17H5M14 9l2 2.500h3"/>', Caminhada: '<circle cx="12.500" cy="4.500" r="1.800"/><path d="M12 8v6l3 3 1 4M12 14l-2 3-2 4M12 8l-3 2-1 3M12 8l3 3 2 1"/>', 'Ginásio': '<path d="M3 10v4M6 7v10M18 7v10M21 10v4M6 12h12"/>', Hyrox: '<path d="M13 3L5 13.500h6L10 21l8-10.500h-6z"/>', Bicicleta: '<circle cx="6" cy="16" r="3.500"/><circle cx="18" cy="16" r="3.500"/><path d="M6 16l4-7h5l3 7M10 9l3 7H6M14 6h2"/>', 'Natação': '<path d="M3 18c2-1.500 4-1.500 6 0s4 1.500 6 0 4-1.500 6 0M5 14l6-5 4 5M11 9l3-2"/><circle cx="18" cy="10" r="1.800"/>', Jogo: '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17M3.500 12h17"/>', Outro: '<path d="M12 5v14M5 12h14"/>',
-  luz: '<path d="M9 18h6M10 21h4M8 14.500a6 6 0 1 1 8 0c-.7.700-1 1.500-1 2.500H9c0-1-.3-1.800-1-2.500z"/>', leg: '<path d="M5 19C4 10 10 5 19 5c0 9-5 15-14 14zM5 19l7-7"/>', more: '<path d="M12 5v14M5 12h14"/>', less: '<path d="M5 12h14"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', save: '<path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 19h14"/>',
+  cor: '<path d="M12 3c4 4.500 6 7.300 6 10.500a6 6 0 0 1-12 0C6 10.300 8 7.500 12 3zM9 14a3 3 0 0 0 3 3"/>', luz: '<path d="M9 18h6M10 21h4M8 14.500a6 6 0 1 1 8 0c-.7.700-1 1.500-1 2.500H9c0-1-.3-1.800-1-2.500z"/>', leg: '<path d="M5 19C4 10 10 5 19 5c0 9-5 15-14 14zM5 19l7-7"/>', more: '<path d="M12 5v14M5 12h14"/>', less: '<path d="M5 12h14"/>', l: '<path d="M15 5l-7 7 7 7"/>', r: '<path d="M9 5l7 7-7 7"/>', save: '<path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 19h14"/>',
 };
-I.cal = '<rect x="4" y="5.500" width="16" height="14.500" rx="4"/><path d="M8 3v4M16 3v4M4 10.500h16"/>'; I.bag = '<path d="M5.500 8.500h13l-1 11.500h-11z"/><path d="M9 8.500V7a3 3 0 0 1 6 0v1.500"/>';
+I.sino = '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15z"/><path d="M10 20.500h4"/>'; I.cal = '<rect x="4" y="5.500" width="16" height="14.500" rx="4"/><path d="M8 3v4M16 3v4M4 10.500h16"/>'; I.bag = '<path d="M5.500 8.500h13l-1 11.500h-11z"/><path d="M9 8.500V7a3 3 0 0 1 6 0v1.500"/>';
 const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${I[n]}</svg>`;
 const esc = t => String(t ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const nf = (v, d = 0) => v.toLocaleString('pt-PT', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -44,7 +45,7 @@ function toast(m, ms = 2000) { $('#toast').textContent = m; $('#toast').classLis
 let back;
 function open(h, t = '', lock = false) {
   if (!$('#sheet').classList.contains('on')) back = document.activeElement;
-  $('#sheet').innerHTML = `<div class="fx sb shd"><h2>${t}</h2>${lock ? '' : '<button class="pill" data-a="close" style="color:var(--g)">Fechar</button>'}</div>${h}`;
+  $('#sheet').innerHTML = `<div class="fx sb shd"><h2>${t}</h2>${lock ? '' : '<button class="pill" data-a="close" style="color:var(--gd)">Fechar</button>'}</div>${h}`;
   $('#sheet').setAttribute('aria-label', t); $('#sheet').dataset.lock = lock ? 1 : '';
   $('#sheet').scrollTop = 0; $('#sheet').classList.add('on'); $('#dim').classList.add('on');
   $('#view').inert = $('#nav').inert = true; $('#sheet').focus({ preventScroll: true });
@@ -105,7 +106,7 @@ function dash() {
   const sum = v.reduce((a, x) => a + x, 0), tr = C.trend(C.weights(s.days)).at(-1);
   const side = how === 'sum' ? ['total da semana', f(sum)] : how === 'avg' ? ['média dos dias registados', has.length ? f(sum / has.length) : '–'] : ['tendência', tr ? f(tr[1]) : '–'];
   const n = C.diff(s.start, T) + 1, tw = Object.values(s.days).filter(x => x.train?.sp).length, fd = Object.keys(s.days).filter(d => d >= s.start).length;
-  return `<div class="gl c"><h2>O teu progresso</h2><div class="sh" style="margin:12px -17px 14px;padding:0 17px">${Object.entries(M).map(([a, x]) => `<button class="pill ${a === U.dm ? 'on' : 'mini'}" data-a="dm" data-v="${a}" aria-pressed="${a === U.dm}">${x[0]}</button>`).join('')}</div>
+  return `<div class="gl c"><h2>O teu progresso</h2><div class="sh" style="margin:12px -20px 14px;padding:0 20px">${Object.entries(M).map(([a, x]) => `<button class="pill ${a === U.dm ? 'on' : 'mini'}" data-a="dm" data-v="${a}" aria-pressed="${a === U.dm}">${x[0]}</button>`).join('')}</div>
 <div class="fx sb"><div><b style="font-size:30px;letter-spacing:-1px;line-height:1.1">${v[i] ? f(v[i]) : how === 'sum' ? f(0) : 'Por registar'}</b><span class="mut" style="display:block">${dayName(U.day).toLowerCase()}${g ? ', meta ' + f(g) : ''}</span></div><div style="text-align:right"><b style="font-size:18px">${side[1]}</b><span class="mut" style="display:block">${side[0]}</span></div></div>
 <div class="wkb m-${U.dm}" style="margin-top:12px">${ds.map((d, j) => `<button class="${j === i ? 'on' : ''}" data-a="day" data-v="${d}" ${d > T ? 'disabled' : ''} aria-label="${WD[j]}: ${v[j] ? f(v[j]) : 'sem registo'}"><span><i style="height:${ht(v[j])}%"></i></span>${SD[j]}</button>`).join('')}</div>
 <div class="hr" style="margin-top:14px"><div class="fx sb"><b>90 dias</b><span class="mut">${n < 90 ? `faltam ${90 - n}` : 'completos'}</span></div><div class="bar" style="margin:8px 0 12px"><i style="width:${Math.min(100, n / 90 * 100)}%"></i></div><div class="fx sb">${[[tr ? sg(tr[1] - s.plans[0].w) + ' kg' : '–', 'desde o início'], [tw, tw === 1 ? 'treino' : 'treinos'], [`${fd} de ${n}`, 'dias registados']].map(([a, b]) => `<div><b style="font-size:19px">${a}</b><span class="mut" style="display:block">${b}</span></div>`).join('')}</div></div></div>`;
@@ -141,11 +142,12 @@ ${F.hojeMeals()}
 ${t ? `<button class="gl c fx trd" data-a="train"><span class="ic" style="background:rgba(255,255,255,.22)">${ic(first || 'ok')}</span><span class="f1"><b style="font-size:19px">${t.rest ? 'Dia de descanso' : Object.keys(t.sp).join(' e ')}</b><span style="display:block;font-size:14px;opacity:.92">${t.rest ? 'Também faz parte do plano' : `${sumT(tot(t.sp))}, ${t.ef.toLowerCase()}`}</span></span><b>Editar</b></button>` : `<div class="gl c"><div class="fx sb"><h2>Treinaste${U.day === T ? ' hoje' : ''}?</h2><button class="dn" data-a="rest">Descansei</button></div><div class="chips" style="margin-top:8px">${['Hyrox', 'Corrida', 'Ginásio'].map(n => `<button data-a="trq" data-v="${n}">${ic(n)}${n}</button>`).join('')}<button data-a="train">${ic('more')}Outro</button></div></div>`}
 <div class="gl c"><div class="fx sb"><h2>Hábitos</h2><span class="mut">${done} de 6 registos</span></div><div style="margin-top:12px"><div class="fx sb"><span><b>Água</b><span class="mut" style="display:block">${lt(x.water || 0)} de ${lt(WATER)} L</span></span><span class="fx" style="gap:10px"><button class="lf dk" ${x.water ? '' : 'disabled'} data-a="wat" data-v="-0.25" aria-label="Tirar 250 ml de água">${ic('less')}</button><span class="mut">250 ml</span><button class="lf on" style="transform:none" data-a="wat" data-v="0.25" aria-label="Juntar 250 ml de água">${ic('more')}</button></span></div><div class="bar" style="margin-top:12px"><i style="width:${Math.min(100, (x.water || 0) / WATER * 100)}%;background:linear-gradient(90deg,#6fd0f2,#1f86c4)"></i></div></div>
 <div class="hr fx sb"><span><b>Legumes</b><span class="mut" style="display:block">${x.veg || 0} de ${VEG} doses</span></span><span class="fx" style="gap:8px">${[1, 2, 3].map(i => `<button class="lf ${x.veg >= i ? 'on' : ''}" data-a="leg" data-v="${i}" aria-label="${i} doses de legumes" aria-pressed="${x.veg >= i}">${ic('leg')}</button>`).join('')}</span></div>
-<div class="hr"><div class="fx sb"><b>Sono</b><b id="sl" style="color:#4f3fb0">${slT(x.sleep)}</b></div><input type="range" class="slp" id="slp" min="0" max="12" step="0.5" value="${x.sleep || 0}" style="--f:${(x.sleep || 0) / 12 * 100}%" aria-label="Horas de sono"></div></div>
+<div class="hr"><div class="fx sb"><b>Sono</b><b id="sl" style="color:var(--slt)">${slT(x.sleep)}</b></div><input type="range" class="slp" id="slp" min="0" max="12" step="0.5" value="${x.sleep || 0}" style="--f:${(x.sleep || 0) / 12 * 100}%" aria-label="Horas de sono"></div></div>
+${C.dow(T) === 6 && U.day === T && X.summary(s, X.summaryWeek(T)) ? row('res', 'up', 'O resumo da tua semana', 'Peso, treinos, proteína e uma sugestão') : ''}
 ${weekendCard()}
 <div class="gl c fx" style="align-items:flex-start"><span class="ic sage dk">${ic('luz')}</span><p class="f1"><b>Dica</b><span style="display:block;margin-top:2px">${tip(x)}</span></p></div>
 ${C.diff(s.lastBackup || s.start, T) >= 14 ? row('copia', 'save', 'Faz uma cópia dos teus dados', s.lastBackup ? `A última foi a ${fdate(s.lastBackup)}` : 'Ainda não tens nenhuma') : ''}
-${dash()}`;
+${widRow()}${dash()}`;
 }
 
 // ---------- Peso ----------
@@ -158,7 +160,7 @@ function weighH(d) {
 function ruler() {
   const e = $('#scr'); if (!e) return;
   const st = 9, N = (U.mx - U.mn) * 10, h = e.clientWidth / 2; let t = '', drag = null;
-  for (let i = 0; i <= N; i++) { const x = h + i * st; t += `<path d="M${x} 6v${i % 10 ? i % 5 ? 14 : 22 : 32}" stroke="#0c2119" stroke-opacity="${i % 10 ? 0.25 : 0.6}" stroke-width="1.500"/>${i % 10 ? '' : `<text x="${x}" y="58" text-anchor="middle" font-size="13" fill="#3f584d">${U.mn + i / 10}</text>`}`; }
+  for (let i = 0; i <= N; i++) { const x = h + i * st; t += `<path d="M${x} 6v${i % 10 ? i % 5 ? 14 : 22 : 32}" style="stroke:var(--ink)" stroke-opacity="${i % 10 ? 0.25 : 0.6}" stroke-width="1.500"/>${i % 10 ? '' : `<text x="${x}" y="58" text-anchor="middle" font-size="13" style="fill:var(--mut)">${U.mn + i / 10}</text>`}`; }
   e.innerHTML = `<svg width="${N * st + 2 * h}" height="74" aria-hidden="true">${t}</svg>`; e.scrollLeft = (U.w - U.mn) * 10 * st;
   e.onscroll = () => { if (!e.isConnected || !$('#wv')) return; U.w = Math.max(U.mn, Math.min(U.mx, Math.round(U.mn * 10 + e.scrollLeft / st) / 10)); $('#wv').textContent = nf(U.w, 1); };
   e.onpointerdown = q => { if (q.pointerType === 'mouse') { drag = [q.clientX, e.scrollLeft]; e.setPointerCapture(q.pointerId); } };
@@ -182,11 +184,11 @@ function chart() {
   const x = d => 8 + C.diff(from, d) / span * 300, y = v => 12 + (H - v) / (H - L) * 138, i = Math.min(U.sel ?? vis.length - 1, vis.length - 1);
   U.vis = vis; U.x = x;
   const line = 'M' + vis.map(p => `${x(p[0])} ${y(p[2])}`).join('L');
-  return `<svg id="ch" viewBox="0 0 352 160" style="display:block;width:100%;pointer-events:none;font-size:11px" role="img" aria-label="Gráfico do peso, tendência ${nf(last[1], 1)} quilos"><defs><linearGradient id="gr" x2="0" y2="1"><stop stop-color="#12a566" stop-opacity=".35"/><stop offset="1" stop-color="#12a566" stop-opacity="0"/></linearGradient></defs>
-${[0, 0.5, 1].map(f => { const v = H - (H - L) * f; return `<line x1="0" x2="312" y1="${y(v)}" y2="${y(v)}" stroke="rgba(10,70,45,.1)"/><text x="350" y="${y(v) + 4}" text-anchor="end">${nf(v, 1)}</text>`; }).join('')}
-${vis.length > 1 ? `<path d="${line}L${x(vis.at(-1)[0])} 150L${x(vis[0][0])} 150Z" fill="url(#gr)"/><path d="${line}" fill="none" stroke="#0b7a4b" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
-${sl && end > last[0] ? `<path id="proj" d="M${x(last[0])} ${y(last[1])}L${x(end)} ${y(to)}" stroke="#0b7a4b" stroke-width="2.500" stroke-dasharray="2 7" stroke-linecap="round" fill="none"/>` : ''}
-${vis.map(p => `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="2.600" fill="#0b7a4b" opacity=".38"/>`).join('')}<line x1="${x(vis[i][0])}" x2="${x(vis[i][0])}" y1="8" y2="150" stroke="#0b7a4b" opacity=".35"/><circle cx="${x(vis[i][0])}" cy="${y(vis[i][2])}" r="7" fill="#fff" stroke="#0b7a4b" stroke-width="3.500"/></svg>`;
+  return `<svg id="ch" viewBox="0 0 352 160" style="display:block;width:100%;pointer-events:none;font-size:11px" role="img" aria-label="Gráfico do peso, tendência ${nf(last[1], 1)} quilos"><defs><linearGradient id="gr" x2="0" y2="1"><stop style="stop-color:var(--b1)" stop-opacity=".4"/><stop offset="1" style="stop-color:var(--b1)" stop-opacity="0"/></linearGradient></defs>
+${[0, 0.5, 1].map(f => { const v = H - (H - L) * f; return `<line x1="0" x2="312" y1="${y(v)}" y2="${y(v)}" style="stroke:rgba(var(--a),.14)"/><text x="350" y="${y(v) + 4}" text-anchor="end">${nf(v, 1)}</text>`; }).join('')}
+${vis.length > 1 ? `<path d="${line}L${x(vis.at(-1)[0])} 150L${x(vis[0][0])} 150Z" fill="url(#gr)"/><path d="${line}" fill="none" style="stroke:var(--ln)" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>` : ''}
+${sl && end > last[0] ? `<path id="proj" d="M${x(last[0])} ${y(last[1])}L${x(end)} ${y(to)}" style="stroke:var(--ln)" stroke-width="2.500" stroke-dasharray="2 7" stroke-linecap="round" fill="none"/>` : ''}
+${vis.map(p => `<circle cx="${x(p[0])}" cy="${y(p[1])}" r="2.600" style="fill:var(--ln)" opacity=".38"/>`).join('')}<line x1="${x(vis[i][0])}" x2="${x(vis[i][0])}" y1="8" y2="150" style="stroke:var(--ln)" opacity=".35"/><circle cx="${x(vis[i][0])}" cy="${y(vis[i][2])}" r="7" fill="#fff" style="stroke:var(--ln)" stroke-width="3.500"/></svg>`;
 }
 function head() {
   const v = U.vis || [], p = v[Math.min(U.sel ?? v.length - 1, v.length - 1)]; if (!p) return '';
@@ -207,7 +209,7 @@ function weekT() {
 <div class="fx sb" style="margin:14px 0 6px">${[[sp.filter(Boolean).length, 'dias de treino'], [hm(sum.min), 'tempo'], [km(sum.km), 'distância']].map(([a, b]) => `<div><b style="font-size:23px;letter-spacing:-.6px">${a}</b><span class="mut" style="display:block">${b}</span></div>`).join('')}</div>
 <div class="wkb">${SD.map((n, j) => `<button class="${j === i ? 'on' : ''}" data-a="wd" data-v="${j}" aria-label="${WD[j]}: ${t[j].min} minutos"><span><i style="height:${t[j].min ? Math.max(10, t[j].min / mx * 100) : 0}%"></i></span>${n}</button>`).join('')}</div>
 <p style="text-align:center;margin:8px 0 6px"><b>${WD[i]}</b> ${sp[i] ? `${Object.keys(sp[i]).join(' e ')}, ${sumT(t[i])}` : dd.train?.rest ? 'descanso' : ds[i] > T ? 'ainda por fazer' : 'sem registo'}</p>
-${Object.entries(by).map(([n, v]) => `<div class="li fx"><span style="color:var(--g)">${ic(n)}</span><span class="f1">${n}</span><b>${sumT(v)}</b></div>`).join('')}</div>`;
+${Object.entries(by).map(([n, v]) => `<div class="li fx"><span style="color:var(--gd)">${ic(n)}</span><span class="f1">${n}</span><b>${sumT(v)}</b></div>`).join('')}</div>`;
 }
 function evalCard() {
   const c = plan(), n = Math.max(0, C.diff(c.from, T)), all = C.diff(c.from, c.next), ds = Array.from({ length: Math.min(n + 1, all) }, (_, i) => day(C.add(c.from, i))), left = C.diff(T, c.next);
@@ -233,7 +235,44 @@ ${ws.length ? `<div class="gl c"><div id="hd"></div><div id="cw" style="touch-ac
 <div class="gl c"><div class="fx sb"><h2>Peso de hoje</h2><span class="mut">${day(T).w ? 'guardado' : 'desliza a régua'}</span></div>${weighH(T)}</div>
 <div class="two" style="margin-bottom:12px"><div class="gl c tile"><span class="big" style="font-size:32px">${tr ? sg(tr[1] - s.plans[0].w) : '–'}<small> kg</small></span><span class="mut">desde o início</span></div><div class="gl c tile"><span class="big" style="font-size:32px">${pc === null ? '–' : sg(-pc)}<small> %</small></span><span class="mut">${pt}</span></div>
 <button class="gl c tile" data-a="waist"><span class="big" style="font-size:32px">${wa ? nf(wa.cm, wa.cm % 1 ? 1 : 0) : '–'}<small> cm</small></span><span class="mut">cintura. Toca para medir</span></button><div class="gl c tile"><span class="big" style="font-size:32px">${wa ? nf(wa.cm / s.profile.h, 2) : '–'}</span><span class="mut">cintura a dividir pela altura. Objetivo: menos de 0,50</span></div></div>
-${evalCard()}<div id="wkc">${weekT()}</div>${photosH()}`;
+${sumCard()}${evalCard()}<div id="wkc">${weekT()}</div>${photosH()}`;
+}
+
+// ---------- Resumo, lembretes e widget ----------
+function sumH(r) {
+  return `<p class="mut">${fdate(r.m)} a ${fdate(C.add(r.m, 6))}</p><div class="two" style="margin:12px 0">${[['Peso médio', r.w ? nf(r.w, 1) + ' kg' : 'Sem dados', r.dw === null ? r.nw === 1 ? '1 pesagem' : `${r.nw} pesagens` : `${sg(r.dw)} kg do que na anterior`], ['Treinos', r.tr, r.min ? hm(r.min) : 'dias de treino'], ['Proteína por dia', r.p === null ? 'Sem dados' : nf(r.p) + ' g', `meta ${r.meta} g`], ['Comida marcada', `${r.food} de 7`, 'dias']].map(([a, b, c]) => `<div class="mini"><span class="mut">${a}</span><b>${b}</b><span class="mut">${c}</span></div>`).join('')}</div><p class="tip"><b>Para a próxima semana.</b> ${r.tip}</p>`;
+}
+function sumCard() { const r = X.summary(s, X.summaryWeek(T)); return `<div class="gl c"><h2>Resumo da semana</h2>${r ? sumH(r) : '<p class="mut" style="margin-top:3px">O primeiro chega no domingo.</p>'}</div>`; }
+// O que já foi para a Scriptable fica só neste telemóvel, e só para o primeiro perfil
+const WK = 'marmitas-widget', wGet = (k = WK) => { try { return localStorage.getItem(k); } catch { return null; } }, wSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* só volta a lembrar */ } };
+const wJ = (k, d) => { try { return JSON.parse(wGet(k)) ?? d; } catch { return d; } }, AVK = 'marmitas-avisos', SEEN = 'marmitas-widget-vistos', hrs = () => X.hours(wJ(AVK)), seen = () => { const l = wJ(SEEN, []); return Array.isArray(l) ? l : []; };
+const canW = () => !D.current && !/Android/.test(navigator.userAgent);
+const wNow = () => JSON.stringify(X.widgetData(s, T, hrs())), wBtn = (c, t) => `<a class="pill ${c} wide" style="display:grid;place-items:center;text-decoration:none;color:${c === 'pr' ? '#fff' : 'var(--g)'}" data-a="wgo" href="${esc(X.widgetUrl({ ...X.widgetData(s, T, hrs()), k: seen() }))}">${t}</a>`;
+const widRow = () => { const o = wGet(); return !canW() || o === null || o === wNow() ? '' : `<div class="gl c"><b>O widget está desatualizado</b><p class="mut">A Scriptable abre, atualiza-o e podes voltar.</p>${wBtn('sage dk', 'Atualizar widget')}</div>`; };
+let wCode = null;
+async function widSheet() {
+  const li = (n, t) => `<div class="li"><b>${n}.</b> ${t}</div>`;
+  open(`<p>O <b>Progresso</b> mostra o peso, os 90 dias e os treinos, só com gráficos. O <b>Treino</b> serve para registares o treino sem abrir a Marmitas.</p>${wBtn('pr', 'Atualizar widget')}<h3 style="margin:20px 0 4px">Só na primeira vez</h3>${li(1, 'Instala a <b>Scriptable</b> na App Store. É grátis.')}${li(2, 'Toca aqui para copiar o código.')}<button class="pill sage dk wide" data-a="wcp">Copiar o código</button>${li(3, 'Na Scriptable toca em <b>+</b> e cola o código. Muda o nome, em cima, para <b>Marmitas</b>.')}${li(4, 'Volta aqui e toca em <b>Atualizar widget</b>.')}${li(5, 'No ecrã principal junta um widget da Scriptable. Carrega nele, toca em Editar e em <b>Script</b> escolhe Marmitas.')}${li(6, 'Para o widget do treino junta outro igual e escreve <b>treino</b> em <b>Parameter</b>.')}<p class="mut" style="margin-top:12px">O iPhone pode demorar uns minutos a mostrar as mudanças.</p><button class="pill lnk" data-a="wpaste">Os treinos do widget não chegaram?</button>`, 'Widgets');
+  try { const r = await fetch('widget-iphone.js'); if (r.ok) wCode = (await r.text()).replace('__APP__', location.host + location.pathname.replace(/index\.html$/, '')); } catch { /* o botão avisa */ }
+}
+function avH() {
+  const h = hrs();
+  return `<p>Aparecem no telemóvel mesmo com a Marmitas fechada. Vêm em nome da Scriptable e não mexem no teu calendário.</p><div style="margin:12px 0">${Object.entries(X.AV).map(([k, [t, u, d]]) => `<div class="li fx" style="min-height:58px;gap:8px"><span class="f1"><b>${t}</b><span class="mut" style="display:block">${u}</span></span>${h[k] ? `<input type="time" data-n="${k}" value="${h[k]}" aria-label="Hora: ${t}" style="font:inherit;font-weight:600;border:0;border-radius:12px;padding:7px 9px;background:var(--sf2);color:inherit">` : ''}<button data-a="avt" data-v="${k}" aria-pressed="${!!h[k]}" aria-label="${t}" style="flex:none;width:50px;min-height:44px;display:grid;align-items:center"><span class="sw ${h[k] ? 'on' : ''}"></span></button></div>`).join('')}</div>${wGet() === null ? `<p class="tip">Precisas da Scriptable, que também faz os widgets. Só tens de a preparar uma vez.</p><button class="pill pr wide" data-a="wid">Preparar a Scriptable</button>` : wBtn('pr', 'Guardar os avisos')}<p class="mut" style="margin-top:10px">Ficam marcados para 30 dias. Renovam-se quando usas o widget ou guardas aqui.</p>`;
+}
+const avSheet = () => open(`<div id="avb">${avH()}</div>`, 'Avisos'), avSet = (k, v) => { const h = hrs(); h[k] = v; wSet(AVK, JSON.stringify(h)); if ($('#avb')) $('#avb').innerHTML = avH(); draw(); };
+async function getTrain(text) {
+  if (!s.profile || D.current) return toast('Abre primeiro o teu perfil principal.', 4000);
+  const r = X.takeTrain(s, T, text, seen()); if (r.n) await persist(); if (r.ids.length) wSet(SEEN, JSON.stringify([...new Set([...seen(), ...r.ids])].slice(-60)));
+  if (r.ids.length) wSet(WK, wNow()); draw(); toast(r.n ? r.n === 1 ? '1 treino do widget guardado' : `${r.n} treinos do widget guardados` : 'Não há treinos novos do widget', 3500);
+}
+
+// ---------- Perfis ----------
+async function profSheet() {
+  let l; try { l = await D.profiles(); } catch { return toast('Não consegui ler os perfis. Tenta outra vez.', 4000); }
+  open(`<p>Cada perfil tem os seus registos, fotos e plano. As receitas são de todos.</p><div style="margin:12px 0">${l.map(p => `<button class="li fx w100" style="min-height:56px;text-align:left" data-a="pgo" data-v="${p.id}" ${p.id === D.current ? 'aria-current="true"' : ''}><span class="dk" style="display:grid">${ic('me')}</span><b class="f1">${esc(p.n || 'Por preencher')}</b>${p.id === D.current ? `<span class="dk" style="display:grid">${ic('ok')}</span>` : '<span class="mut">Abrir</span>'}</button>`).join('')}</div><button class="pill pr wide" data-a="pnew">Novo perfil</button><p class="mut" style="margin-top:10px">Quem usar este telemóvel consegue abrir todos os perfis.</p>`, 'Perfis');
+}
+function wipeSheet() {
+  U.wp = 0; open(`<p>Apaga os registos, o peso, os planos e as fotos de <b>${esc(s.profile.name)}</b> neste telemóvel.${D.current ? ' O perfil também desaparece.' : ' Depois respondes às perguntas de novo.'} As receitas${D.current ? '' : ' e os outros perfis'} ficam.</p><p class="tip" style="margin-top:12px"><b>Não dá para anular.</b> Se tiveres dúvidas, guarda primeiro uma cópia.</p><button class="pill sage dk wide" data-a="copia">Guardar uma cópia</button><button class="pill lnk bad" data-a="wok">Apagar tudo</button>`, D.current ? 'Apagar este perfil' : 'Começar de novo');
 }
 
 // ---------- Avaliação ----------
@@ -245,7 +284,7 @@ const E = {
   'g-ok': ['Estás a ganhar a um bom ritmo', ['O peso sobe devagar, como queremos.'], ['Mantém os treinos de força e a proteína.']],
   'g-rapido': ['Estás a ganhar depressa demais', ['Registaste bem, por isso vimos isto a tempo.'], ['Desce um pouco as calorias, para ganhar menos gordura.', 'Mantém os treinos de força.']],
   'g-parado': ['Ainda não estás a ganhar', ['Cumpriste o plano e registaste bem.'], ['Sobe um pouco as calorias.', 'Mantém os treinos de força e a proteína.']],
-  dados: ['Ainda não dá para avaliar', ['Já tens alguns registos, é um começo.'], ['Pesa-te de manhã, quase todos os dias.', 'Marca a comida pelo menos 5 dias por semana.', 'As calorias ficam iguais até haver dados.']],
+  dados: ['Ainda não dá para avaliar', ['Já tens alguns registos, é um começo.'], ['Pesa-te de manhã, pelo menos de 2 em 2 dias.', 'Marca a comida pelo menos 5 dias por semana.', 'As calorias ficam iguais até haver dados.']],
   baixo: ['Já não precisas de descer mais', ['O teu peso está abaixo do recomendado para a tua altura.'], ['A partir de agora a meta é manter o peso.', 'Fala com o teu médico ou nutricionista.']],
   rapido: ['Estás a descer depressa demais', ['Registaste bem, por isso vimos isto a tempo.'], ['Sobe um pouco as calorias, para proteger o músculo.', 'Mantém a proteína e os treinos de força.', 'Se continuar assim ou te sentires mal, fala com o teu médico.']],
   ritmo: ['Está a resultar, continua', ['O teu peso desce a um bom ritmo.'], ['Pesas menos, por isso gastas um pouco menos.']],
@@ -295,7 +334,7 @@ function ask() {
   const f = (k, t, u, p) => `<p style="margin:14px 0 6px"><b>${t}</b></p><label class="fld"><input data-o="${k}" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="${p}" value="${esc(o[k])}" aria-label="${t}">${u}</label>`;
   const opts = (k, l) => l.map(([v, n, d]) => `<button class="mini opt ${o[k] == v ? 'on' : ''}" data-a="os" data-v="${k},${v}" aria-pressed="${o[k] == v}"><b>${n}</b><span class="mut" style="display:block">${d}</span></button>`).join('');
   let t, b;
-  if (i === 0) { t = 'Olá!'; b = '<p style="font-size:17px;line-height:1.45">São 6 passos, cerca de 2 minutos. Servem para calcular as tuas calorias e a tua proteína.</p><p class="tip" style="margin-top:14px"><b>É só teu.</b> Fica neste iPhone e a outra pessoa não vê.</p><label class="pill lnk fb" style="margin-top:12px">Já tenho uma cópia<input type="file" accept=".json,application/json" data-r="1" aria-label="Escolher cópia"></label>'; }
+  if (i === 0) { t = 'Olá!'; b = '<p style="font-size:17px;line-height:1.45">São 6 passos, cerca de 2 minutos. Servem para calcular as tuas calorias e a tua proteína.</p><p class="tip" style="margin-top:14px"><b>É só teu.</b> Fica neste iPhone e a outra pessoa não vê.</p><label class="pill lnk fb" style="margin-top:12px">Já tenho uma cópia<input type="file" accept=".json,application/json" data-r="1" aria-label="Escolher cópia"></label>' + (D.current ? '<button class="pill lnk" data-a="pcan">Voltar ao perfil anterior</button>' : ''); }
   if (i === 1) { t = 'Qual é o teu objetivo?'; b = opts('goal', Object.entries(GL).map(([v, [n, d]]) => [v, n, d])) + '<p class="mut" style="margin-top:12px">No fim mostramos as calorias de cada um. Podes mudar quando quiseres.</p>'; }
   if (i === 2) { t = 'Quem és?'; b = `<p style="margin:4px 0 6px"><b>Nome</b></p><label class="fld"><input data-o="n" maxlength="20" autocomplete="off" placeholder="O teu nome" value="${esc(o.n)}" aria-label="Nome"></label><p style="margin:16px 0 6px"><b>Sexo, para a fórmula</b></p>${seg('ox', o.sx, [['h', 'Homem'], ['m', 'Mulher']])}`; }
   if (i === 3) { t = 'Idade e altura'; b = f('a', 'Idade', 'anos', '18 ou mais') + f('h', 'Altura', 'cm', '170'); }
@@ -335,12 +374,12 @@ function perfil() {
   return `<div class="top"><div><p>Perfil e definições</p><h1>${esc(p.name)}</h1></div></div>
 <div class="gl c"><h2>As tuas metas</h2><div class="two" style="margin:12px 0 8px"><div class="mini"><span class="mut">Por dia</span><b>${nf(c.k)} kcal</b></div><div class="mini"><span class="mut">Proteína</span><b>${c.p} g</b></div></div><div class="li fx sb"><span class="mut">Corpo em repouso</span><b>${nf(q.b)} kcal</b></div><div class="li fx sb"><span class="mut">Com a tua atividade</span><b>${nf(q.t)} kcal</b></div><div class="li fx sb"><span class="mut">Próxima avaliação</span><b>${fdate(c.next)}</b></div></div>
 <div class="gl c"><h2>Os teus dados</h2><p class="mut" style="margin:3px 0 8px">Toca numa linha para mudar.</p>${li(7, 'Objetivo', GL[p.goal][0])}${li(2, 'Nome', esc(p.name))}${li(2, 'Sexo, para a fórmula', p.sx === 'h' ? 'Homem' : 'Mulher')}${li(3, 'Idade', C.ageOn(p, T) + ' anos')}${li(3, 'Altura', nf(p.h, p.h % 1 ? 1 : 0) + ' cm')}${li(4, 'Peso, média', nf(w, 1) + ' kg')}${li(4, 'Cintura', wa ? nf(wa.cm, wa.cm % 1 ? 1 : 0) + ' cm' : 'Por medir')}${li(5, 'Trabalho', p.job ? JB[p.job][0] : 'Por responder')}${li(5, 'Treinos por semana', p.tr in TN ? TN[p.tr] : 'Por responder')}${li(6, 'Período de avaliação', p.per + ' semanas')}</div>
-<div class="gl c" style="padding-block:8px">${go('copia', 'save', 'Cópia dos dados', s.lastBackup ? `Última: ${fdate(s.lastBackup)}` : 'Ainda não tens nenhuma')}${go('src', 'luz', 'Em que se baseia', 'Os estudos e as escolhas da app')}</div>${F.settings()}<p class="mut" style="text-align:center">Não substitui um médico ou nutricionista.</p>`;
+<div class="gl c" style="padding-block:8px">${canW() ? go('lem', 'sino', 'Avisos', 'Pesagem, registos e descongelar') + go('wid', 'up', 'Widgets no ecrã principal', 'O teu progresso e o treino de hoje') : ''}${go('copia', 'save', 'Cópia dos dados', s.lastBackup ? `Última: ${fdate(s.lastBackup)}` : 'Ainda não tens nenhuma')}${go('perfis', 'me', 'Perfis neste telemóvel', 'Criar outro ou trocar')}${go('wipe', 'less', D.current ? 'Apagar este perfil' : 'Começar de novo', 'Apagar tudo e responder às perguntas')}${go('cor', 'cor', 'Mudar de cor', COR.COR[COR.corNow()][0])}${go('src', 'luz', 'Em que se baseia', 'Os estudos e as escolhas da app')}</div>${F.settings()}<p class="mut" style="text-align:center">Não substitui um médico ou nutricionista.</p>`;
 }
 // Sem dados não há app: qualquer separador mostra isto e volta às perguntas
 const missing = () => `<div class="top"><div><p>Antes de começar</p><h1>Faltam os teus dados</h1></div></div><div class="gl c"><p>Sem eles a app não consegue calcular as tuas calorias. As respostas que já deste ficaram guardadas.</p><button class="pill pr wide" data-a="cont">Responder às perguntas</button></div>`;
 // Respostas a meio, para continuar no mesmo sítio se a app fechar
-const DR = 'marmitas-perguntas';
+const DR = D.own('marmitas-perguntas');
 const keepDraft = () => { if (!s.profile) try { localStorage.setItem(DR, JSON.stringify({ od: U.od, os: U.os })); } catch { /* só perde o rascunho */ } };
 function readDraft() {
   const o = { n: '', sx: 'h', a: '', h: '', w: '', c: '', act: 1.4, per: 4, goal: '', job: '', tr: null, kc: 0 }; U.od = o; U.os = 0;
@@ -397,6 +436,18 @@ function go(t) { U.tab = t; U.sel = null; const v = $('#view'); v.classList.remo
 
 const A = {
   ...F.A,
+  lem: avSheet, wid: widSheet, res: () => { const r = X.summary(s, X.summaryWeek(T)); if (r) open(sumH(r), 'A tua semana'); }, avt: k => avSet(k, hrs()[k] ? '' : X.AV[k][2]),
+  wcp: async () => { try { if (!wCode) throw 0; await navigator.clipboard.writeText(wCode); toast('Código copiado'); } catch { toast('Não consegui copiar. Fecha, abre outra vez e tenta de novo.', 3500); } },
+  wpaste: async () => { try { await getTrain(await navigator.clipboard.readText()); } catch { toast('Toca primeiro em Atualizar widget e depois volta aqui.', 4000); } },
+  wgo: () => { wSet(WK, wNow()); setTimeout(draw, 600); },
+  perfis: profSheet, pgo: async v => { if (v === D.current) return shut(); flush(); await persist(); D.switchTo(v); location.reload(); },
+  pnew: async () => { try { flush(); await persist(); await D.addProfile(); location.reload(); } catch (e) { toast(e.message === 'cheio' ? 'Já tens 12 perfis. Apaga um primeiro.' : 'Não consegui criar o perfil. Tenta outra vez.', 4000); } },
+  pcan: async () => { try { await D.dropProfile(); location.reload(); } catch { toast('Não consegui voltar. Tenta outra vez.', 4000); } },
+  wipe: wipeSheet, wok: async (v, b) => {
+    if (!U.wp) { U.wp = 1; b.textContent = 'Toca outra vez para apagar mesmo'; return; }
+    clearTimeout(mt); mt = null;
+    try { if (D.current) { localStorage.removeItem(COR.corKey()); await D.dropProfile(); } else { localStorage.removeItem(COR.corKey()); await D.wipe(); for (const k of [WK, SEEN, AVK]) localStorage.removeItem(k); } localStorage.removeItem(DR); location.reload(); } catch { toast('Não consegui apagar tudo. Fecha outras janelas da app e tenta outra vez.', 4500); }
+  },
   close: shut, tab: v => go(+v), day: v => { U.day = v === 'hoje' || v > T ? T : v < s.start ? s.start : v; draw(); }, dm: v => { U.dm = v; draw(); },
   food: v => { put({ food: day().food === v ? null : v }); draw(); }, wat: v => { put({ water: Math.max(0, Math.min(10, (day().water || 0) + +v)) || null }); draw(); }, leg: v => { put({ veg: day().veg === +v ? +v - 1 || null : +v }); draw(); },
   rest: () => { put({ train: { rest: true } }); draw(); }, trq: v => { draft(v); openT(); }, train: () => { draft(); openT(); },
@@ -416,6 +467,7 @@ const A = {
     await persist(); shut(); draw(); toast(`Próxima avaliação a ${fdate(plan().next)}`, 3000);
   },
   hist: () => open(s.plans.slice().reverse().map(c => `<div class="li fx sb"><span>${WHY[c.why] || 'Meta'}<span class="mut" style="display:block">desde ${fdate(c.from)}, ${nf(c.w, 1)} kg</span></span><b>${nf(c.k)} kcal</b></div>`).join(''), 'As metas até hoje'),
+  cor: v => { if (v) COR.corSet(v); const y = v ? $('#sheet').scrollTop : 0; draw(); open(`<p>Escolhe a aura da app. Muda logo e só neste perfil.</p><div class="crs">${Object.entries(COR.COR).map(([k, [n]]) => `<button data-a="cor" data-v="${k}" aria-pressed="${k === COR.corNow()}"><span class="aura" data-cor="${k}">${k === COR.corNow() ? `<i>${ic('ok')}</i>` : ''}</span>${n}</button>`).join('')}</div>`, 'Mudar de cor'); $('#sheet').scrollTop = y; },
   src: () => open(`${STUDIES.map(([t, d, n, u]) => `<div class="li"><b>${t}</b><span style="display:block;margin:2px 0">${d}</span><a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a></div>`).join('')}<p class="tip" style="margin-top:14px"><b>Escolhas da app, não dos estudos.</b> ${CHOICES}</p><p class="mut" style="margin-top:10px">Não substitui um médico ou nutricionista.</p>`, 'Em que se baseia'),
   we: () => { U.we = wkEnd(); U.wed = U.day === C.add(U.we, 1) || C.dow(U.day) < 5 && s.weekends[U.we]?.sat && !s.weekends[U.we]?.sun ? 'sun' : 'sat'; weekendSheet(); },
   wed: v => { U.wed = v; weekendSheet(); }, ws: v => { const [k, x] = v.split(','), y = $('#sheet').scrollTop, w = s.weekends[U.we] ??= {}; if (w[k] === x) delete w[k]; else w[k] = x; persist(); weekendSheet(); $('#sheet').scrollTop = y; draw(); },
@@ -450,6 +502,7 @@ const flush = () => { if (mt) { clearTimeout(mt); mt = null; persist(); } };
 document.addEventListener('change', async e => {
   const t = e.target, f = t.files?.[0];
   if (F.change(t)) return;
+  if (t.dataset.n) return avSet(t.dataset.n, t.value || X.AV[t.dataset.n][2]);
   if (t.id === 'slp') { put({ sleep: +t.value || null }); draw(); }
   else if (t.dataset.m) flush();
   else if (t.dataset.r && f) { await readCopy(f); t.value = ''; }
@@ -482,7 +535,7 @@ async function start() {
     open(`<p>${e.message === 'ocupado' ? 'A app está aberta noutra janela. Fecha as duas e volta a abrir.' : e.message === 'versao' ? 'Os teus dados são de uma versão mais nova da app. Fecha a app e volta a abrir.' : 'Não consegui ler os teus registos. Não apaguei nada. Fecha a app, volta a abrir e, se continuar, pede ajuda antes de a remover.'}</p>`, 'Algo correu mal', true); return;
   }
   updates();
-  if (s.profile) { go(0); return; }
+  if (s.profile) { go(0); const reg = new URLSearchParams(location.search).get('reg'); if (reg) { history.replaceState(null, '', location.pathname); getTrain(reg); } return; }
   readDraft(); go(0);
   const ios = /iPhone|iPad/.test(navigator.userAgent), app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   if (ios && !app) open('<p style="font-size:17px;line-height:1.45">Primeiro, põe a app no ecrã principal. Assim os teus registos ficam no sítio certo.</p><div style="margin:14px 0"><div class="li"><b>1.</b> Toca no botão Partilhar do Safari.</div><div class="li"><b>2.</b> Escolhe “Adicionar ao ecrã principal”.</div><div class="li"><b>3.</b> Abre a app pelo ícone novo.</div></div><button class="pill lnk" data-a="inst">Só quero experimentar aqui</button>', 'Bem-vindo', true);

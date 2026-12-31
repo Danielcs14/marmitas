@@ -147,7 +147,7 @@ ${C.dow(T) === 6 && U.day === T && X.summary(s, X.summaryWeek(T)) ? row('res', '
 ${weekendCard()}
 <div class="gl c fx" style="align-items:flex-start"><span class="ic sage dk">${ic('luz')}</span><p class="f1"><b>Dica</b><span style="display:block;margin-top:2px">${tip(x)}</span></p></div>
 ${C.diff(s.lastBackup || s.start, T) >= 14 ? row('copia', 'save', 'Faz uma cópia dos teus dados', s.lastBackup ? `A última foi a ${fdate(s.lastBackup)}` : 'Ainda não tens nenhuma') : ''}
-${widRow()}${dash()}`;
+${dash()}`;
 }
 
 // ---------- Peso ----------
@@ -238,32 +238,21 @@ ${ws.length ? `<div class="gl c"><div id="hd"></div><div id="cw" style="touch-ac
 ${sumCard()}${evalCard()}<div id="wkc">${weekT()}</div>${photosH()}`;
 }
 
-// ---------- Resumo, lembretes e widget ----------
+// ---------- Resumo e avisos ----------
 function sumH(r) {
   return `<p class="mut">${fdate(r.m)} a ${fdate(C.add(r.m, 6))}</p><div class="two" style="margin:12px 0">${[['Peso médio', r.w ? nf(r.w, 1) + ' kg' : 'Sem dados', r.dw === null ? r.nw === 1 ? '1 pesagem' : `${r.nw} pesagens` : `${sg(r.dw)} kg do que na anterior`], ['Treinos', r.tr, r.min ? hm(r.min) : 'dias de treino'], ['Proteína por dia', r.p === null ? 'Sem dados' : nf(r.p) + ' g', `meta ${r.meta} g`], ['Comida marcada', `${r.food} de 7`, 'dias']].map(([a, b, c]) => `<div class="mini"><span class="mut">${a}</span><b>${b}</b><span class="mut">${c}</span></div>`).join('')}</div><p class="tip"><b>Para a próxima semana.</b> ${r.tip}</p>`;
 }
 function sumCard() { const r = X.summary(s, X.summaryWeek(T)); return `<div class="gl c"><h2>Resumo da semana</h2>${r ? sumH(r) : '<p class="mut" style="margin-top:3px">O primeiro chega no domingo.</p>'}</div>`; }
-// O que já foi para a Scriptable fica só neste telemóvel, e só para o primeiro perfil
-const WK = 'marmitas-widget', wGet = (k = WK) => { try { return localStorage.getItem(k); } catch { return null; } }, wSet = (k, v) => { try { localStorage.setItem(k, v); } catch { /* só volta a lembrar */ } };
-const wJ = (k, d) => { try { return JSON.parse(wGet(k)) ?? d; } catch { return d; } }, AVK = 'marmitas-avisos', SEEN = 'marmitas-widget-vistos', hrs = () => X.hours(wJ(AVK)), seen = () => { const l = wJ(SEEN, []); return Array.isArray(l) ? l : []; };
-const canW = () => !D.current && !/Android/.test(navigator.userAgent);
-const wNow = () => JSON.stringify(X.widgetData(s, T, hrs(), COR.corNow())), wBtn = (c, t) => `<a class="pill ${c} wide" style="display:grid;place-items:center;text-decoration:none;color:${c === 'pr' ? '#fff' : 'var(--g)'}" data-a="wgo" href="${esc(X.widgetUrl({ ...X.widgetData(s, T, hrs(), COR.corNow()), k: seen() }))}">${t}</a>`;
-const widRow = () => { const o = wGet(); return !canW() || o === null || o === wNow() ? '' : `<div class="gl c"><b>O widget está desatualizado</b><p class="mut">A Scriptable abre, atualiza-o e podes voltar.</p>${wBtn('sage dk', 'Atualizar widget')}</div>`; };
-let wCode = null;
-async function widSheet() {
-  const li = (n, t) => `<div class="li"><b>${n}.</b> ${t}</div>`;
-  open(`<p>O <b>Progresso</b> mostra a linha do peso, os 90 dias e os treinos, sem os teus quilos. No <b>Treino</b> marcas o que fizeste, no próprio widget.</p>${wBtn('pr', 'Atualizar widget')}<h3 style="margin:20px 0 4px">Só na primeira vez</h3>${li(1, 'Instala a <b>Scriptable</b> na App Store. É grátis.')}${li(2, 'Toca aqui para copiar o código.')}<button class="pill sage dk wide" data-a="wcp">Copiar o código</button>${li(3, 'Na Scriptable toca em <b>+</b> e cola o código. Muda o nome, em cima, para <b>Marmitas</b>. Se já a tens, abre-a nos três pontinhos, apaga tudo e cola.')}${li(4, 'Volta aqui e toca em <b>Atualizar widget</b>.')}${li(5, 'No ecrã principal junta um widget da Scriptable, tamanho médio ou grande.')}${li(6, 'Carrega nele, toca em Editar widget e em <b>Script</b>. Escolhe <b>Marmitas</b> para o progresso ou <b>Marmitas Treino</b> para marcar treinos.')}<p class="mut" style="margin-top:12px">O iPhone pode demorar uns minutos a mostrar as mudanças.</p><button class="pill lnk" data-a="wpaste">Os treinos do widget não chegaram?</button>`, 'Widgets');
-  try { const r = await fetch('widget-iphone.js'); if (r.ok) wCode = (await r.text()).replace('__APP__', location.host + location.pathname.replace(/index\.html$/, '')); } catch { /* o botão avisa */ }
-}
-function avH() {
-  const h = hrs();
-  return `<p>Aparecem no telemóvel mesmo com a Marmitas fechada. Vêm em nome da Scriptable e não mexem no teu calendário.</p><div style="margin:12px 0">${Object.entries(X.AV).map(([k, [t, u, d]]) => `<div class="li fx" style="min-height:58px;gap:8px"><span class="f1"><b>${t}</b><span class="mut" style="display:block">${u}</span></span>${h[k] ? `<input type="time" data-n="${k}" value="${h[k]}" aria-label="Hora: ${t}" style="font:inherit;font-weight:600;border:0;border-radius:12px;padding:7px 9px;background:var(--sf2);color:inherit">` : ''}<button data-a="avt" data-v="${k}" aria-pressed="${!!h[k]}" aria-label="${t}" style="flex:none;width:50px;min-height:44px;display:grid;align-items:center"><span class="sw ${h[k] ? 'on' : ''}"></span></button></div>`).join('')}</div>${wGet() === null ? `<p class="tip">Precisas da Scriptable, que também faz os widgets. Só tens de a preparar uma vez.</p><button class="pill pr wide" data-a="wid">Preparar a Scriptable</button>` : wBtn('pr', 'Guardar os avisos')}<p class="mut" style="margin-top:10px">Ficam marcados para 30 dias. Renovam-se quando usas o widget ou guardas aqui.</p>`;
-}
-const avSheet = () => open(`<div id="avb">${avH()}</div>`, 'Avisos'), avSet = (k, v) => { const h = hrs(); h[k] = v; wSet(AVK, JSON.stringify(h)); if ($('#avb')) $('#avb').innerHTML = avH(); draw(); };
-async function getTrain(text) {
-  if (!s.profile || D.current) return toast('Abre primeiro o teu perfil principal.', 4000);
-  const r = X.takeTrain(s, T, text, seen()); if (r.n) await persist(); if (r.ids.length) wSet(SEEN, JSON.stringify([...new Set([...seen(), ...r.ids])].slice(-60)));
-  if (r.ids.length) wSet(WK, wNow()); draw(); toast(r.n ? r.n === 1 ? '1 treino do widget guardado' : `${r.n} treinos do widget guardados` : 'Não há treinos novos do widget', 3500);
+// Os avisos são da app Atalhos do iPhone: o atalho (feito por atalho/gerar.py) vê o dia e a hora e escolhe o que mostrar
+const canAv = () => !D.current && !/Android/.test(navigator.userAgent);
+function avSheet() {
+  const li = (n, t) => `<div class="li"><b>${n}.</b> ${t}</div>`, file = new URL('Marmitas.shortcut', location.href).href;
+  const bt = (c, h, t) => `<a class="pill ${c} wide" style="display:grid;place-items:center;text-decoration:none;color:${c === 'pr' ? '#fff' : 'var(--gd)'}" href="${esc(h)}">${t}</a>`;
+  open(`<p>Usam a app <b>Atalhos</b>, que já vem no iPhone. Não instalas nada e só fazes isto uma vez.</p>
+<div style="margin:12px 0">${[['De manhã', 'Dia de pesagem, de 2 em 2 dias. No dia 1, guardar uma cópia.'], ['À noite', 'Atualizar os dados, todos os dias. À quarta e à quinta, descongelar.']].map(([a, b]) => `<div class="li"><b>${a}</b><span class="mut" style="display:block">${b}</span></div>`).join('')}</div>
+<h3 style="margin-top:20px">Preparar</h3>
+<div>${li(1, 'Junta o atalho, que já vai configurado.')}${bt('pr', 'shortcuts://import-shortcut?name=Marmitas&url=' + encodeURIComponent(file), 'Juntar o atalho')}${li(2, 'Experimenta. Se o iPhone perguntar, deixa enviar notificações.')}${bt('sage dk', 'shortcuts://run-shortcut?name=Marmitas&input=text&text=teste', 'Experimentar')}${li(3, 'Na app Atalhos, abre <b>Automatização</b> (Automation), toca em <b>+</b> e escolhe <b>Hora do dia</b> (Time of Day).')}${li(4, 'Põe <b>08:00</b>, todos os dias, e escolhe <b>Executar imediatamente</b> (Run Immediately). Continua e escolhe o atalho <b>Marmitas</b>.')}${li(5, 'Repete os passos 3 e 4 com <b>21:00</b>.')}</div>
+<p class="mut" style="margin-top:12px">Podes escolher outras horas: a primeira antes das 15:00, a segunda depois. Para parar os avisos, apaga as duas automatizações.</p><a class="pill lnk" style="display:grid;place-items:center" href="${esc(file)}" target="_blank" rel="noopener">O atalho não abriu? Abrir o ficheiro</a>`, 'Avisos');
 }
 
 // ---------- Perfis ----------
@@ -374,7 +363,7 @@ function perfil() {
   return `<div class="top"><div><p>Perfil e definições</p><h1>${esc(p.name)}</h1></div></div>
 <div class="gl c"><h2>As tuas metas</h2><div class="two" style="margin:12px 0 8px"><div class="mini"><span class="mut">Por dia</span><b>${nf(c.k)} kcal</b></div><div class="mini"><span class="mut">Proteína</span><b>${c.p} g</b></div></div><div class="li fx sb"><span class="mut">Corpo em repouso</span><b>${nf(q.b)} kcal</b></div><div class="li fx sb"><span class="mut">Com a tua atividade</span><b>${nf(q.t)} kcal</b></div><div class="li fx sb"><span class="mut">Próxima avaliação</span><b>${fdate(c.next)}</b></div></div>
 <div class="gl c"><h2>Os teus dados</h2><p class="mut" style="margin:3px 0 8px">Toca numa linha para mudar.</p>${li(7, 'Objetivo', GL[p.goal][0])}${li(2, 'Nome', esc(p.name))}${li(2, 'Sexo, para a fórmula', p.sx === 'h' ? 'Homem' : 'Mulher')}${li(3, 'Idade', C.ageOn(p, T) + ' anos')}${li(3, 'Altura', nf(p.h, p.h % 1 ? 1 : 0) + ' cm')}${li(4, 'Peso, média', nf(w, 1) + ' kg')}${li(4, 'Cintura', wa ? nf(wa.cm, wa.cm % 1 ? 1 : 0) + ' cm' : 'Por medir')}${li(5, 'Trabalho', p.job ? JB[p.job][0] : 'Por responder')}${li(5, 'Treinos por semana', p.tr in TN ? TN[p.tr] : 'Por responder')}${li(6, 'Período de avaliação', p.per + ' semanas')}</div>
-<div class="gl c" style="padding-block:8px">${canW() ? go('lem', 'sino', 'Avisos', 'Pesagem, registos e descongelar') + go('wid', 'up', 'Widgets no ecrã principal', 'O teu progresso e o treino de hoje') : ''}${go('copia', 'save', 'Cópia dos dados', s.lastBackup ? `Última: ${fdate(s.lastBackup)}` : 'Ainda não tens nenhuma')}${go('perfis', 'me', 'Perfis neste telemóvel', 'Criar outro ou trocar')}${go('wipe', 'less', D.current ? 'Apagar este perfil' : 'Começar de novo', 'Apagar tudo e responder às perguntas')}${go('cor', 'cor', 'Mudar de cor', COR.COR[COR.corNow()][0])}${go('src', 'luz', 'Em que se baseia', 'Os estudos e as escolhas da app')}</div>${F.settings()}<p class="mut" style="text-align:center">Não substitui um médico ou nutricionista.</p>`;
+<div class="gl c" style="padding-block:8px">${canAv() ? go('lem', 'sino', 'Avisos', 'Pesagem, registos e descongelar') : ''}${go('copia', 'save', 'Cópia dos dados', s.lastBackup ? `Última: ${fdate(s.lastBackup)}` : 'Ainda não tens nenhuma')}${go('perfis', 'me', 'Perfis neste telemóvel', 'Criar outro ou trocar')}${go('wipe', 'less', D.current ? 'Apagar este perfil' : 'Começar de novo', 'Apagar tudo e responder às perguntas')}${go('cor', 'cor', 'Mudar de cor', COR.COR[COR.corNow()][0])}${go('src', 'luz', 'Em que se baseia', 'Os estudos e as escolhas da app')}</div>${F.settings()}<p class="mut" style="text-align:center">Não substitui um médico ou nutricionista.</p>`;
 }
 // Sem dados não há app: qualquer separador mostra isto e volta às perguntas
 const missing = () => `<div class="top"><div><p>Antes de começar</p><h1>Faltam os teus dados</h1></div></div><div class="gl c"><p>Sem eles a app não consegue calcular as tuas calorias. As respostas que já deste ficaram guardadas.</p><button class="pill pr wide" data-a="cont">Responder às perguntas</button></div>`;
@@ -436,17 +425,14 @@ function go(t) { U.tab = t; U.sel = null; const v = $('#view'); v.classList.remo
 
 const A = {
   ...F.A,
-  lem: avSheet, wid: widSheet, res: () => { const r = X.summary(s, X.summaryWeek(T)); if (r) open(sumH(r), 'A tua semana'); }, avt: k => avSet(k, hrs()[k] ? '' : X.AV[k][2]),
-  wcp: async () => { try { if (!wCode) throw 0; await navigator.clipboard.writeText(wCode); toast('Código copiado'); } catch { toast('Não consegui copiar. Fecha, abre outra vez e tenta de novo.', 3500); } },
-  wpaste: async () => { try { await getTrain(await navigator.clipboard.readText()); } catch { toast('Toca primeiro em Atualizar widget e depois volta aqui.', 4000); } },
-  wgo: () => { wSet(WK, wNow()); setTimeout(draw, 600); },
+  lem: avSheet, res: () => { const r = X.summary(s, X.summaryWeek(T)); if (r) open(sumH(r), 'A tua semana'); },
   perfis: profSheet, pgo: async v => { if (v === D.current) return shut(); flush(); await persist(); D.switchTo(v); location.reload(); },
   pnew: async () => { try { flush(); await persist(); await D.addProfile(); location.reload(); } catch (e) { toast(e.message === 'cheio' ? 'Já tens 12 perfis. Apaga um primeiro.' : 'Não consegui criar o perfil. Tenta outra vez.', 4000); } },
   pcan: async () => { try { await D.dropProfile(); location.reload(); } catch { toast('Não consegui voltar. Tenta outra vez.', 4000); } },
   wipe: wipeSheet, wok: async (v, b) => {
     if (!U.wp) { U.wp = 1; b.textContent = 'Toca outra vez para apagar mesmo'; return; }
     clearTimeout(mt); mt = null;
-    try { if (D.current) { localStorage.removeItem(COR.corKey()); await D.dropProfile(); } else { localStorage.removeItem(COR.corKey()); await D.wipe(); for (const k of [WK, SEEN, AVK]) localStorage.removeItem(k); } localStorage.removeItem(DR); location.reload(); } catch { toast('Não consegui apagar tudo. Fecha outras janelas da app e tenta outra vez.', 4500); }
+    try { if (D.current) { localStorage.removeItem(COR.corKey()); await D.dropProfile(); } else { localStorage.removeItem(COR.corKey()); await D.wipe(); for (const k of ['marmitas-widget', 'marmitas-widget-vistos', 'marmitas-avisos', 'marmitas-avisos-ok']) localStorage.removeItem(k); } localStorage.removeItem(DR); location.reload(); } catch { toast('Não consegui apagar tudo. Fecha outras janelas da app e tenta outra vez.', 4500); }
   },
   close: shut, tab: v => go(+v), day: v => { U.day = v === 'hoje' || v > T ? T : v < s.start ? s.start : v; draw(); }, dm: v => { U.dm = v; draw(); },
   food: v => { put({ food: day().food === v ? null : v }); draw(); }, wat: v => { put({ water: Math.max(0, Math.min(10, (day().water || 0) + +v)) || null }); draw(); }, leg: v => { put({ veg: day().veg === +v ? +v - 1 || null : +v }); draw(); },
@@ -467,7 +453,11 @@ const A = {
     await persist(); shut(); draw(); toast(`Próxima avaliação a ${fdate(plan().next)}`, 3000);
   },
   hist: () => open(s.plans.slice().reverse().map(c => `<div class="li fx sb"><span>${WHY[c.why] || 'Meta'}<span class="mut" style="display:block">desde ${fdate(c.from)}, ${nf(c.w, 1)} kg</span></span><b>${nf(c.k)} kcal</b></div>`).join(''), 'As metas até hoje'),
-  cor: v => { if (v) COR.corSet(v); const y = v ? $('#sheet').scrollTop : 0; draw(); open(`<p>Escolhe a aura da app. Muda logo e só neste perfil.</p><div class="crs">${Object.entries(COR.COR).map(([k, [n]]) => `<button data-a="cor" data-v="${k}" aria-pressed="${k === COR.corNow()}"><span class="aura" data-cor="${k}">${k === COR.corNow() ? `<i>${ic('ok')}</i>` : ''}</span>${n}</button>`).join('')}</div>${canW() && wGet() !== null && wGet() !== wNow() ? `<p class="mut" style="margin-top:16px">Os widgets só mudam quando tocas aqui. A Scriptable abre e depois voltas.</p>${wBtn('pr', 'Passar a cor para os widgets')}` : ''}`, 'Mudar de cor'); $('#sheet').scrollTop = y; },
+  cor: v => {
+    if (v) COR.corSet(v); const y = v ? $('#sheet').scrollTop : 0, now = COR.corNow(); draw();
+    const one = ([k, [n]]) => `<button data-a="cor" data-v="${k}" aria-pressed="${k === now}"><span class="aura" data-cor="${k}">${k === now ? `<i>${ic('ok')}</i>` : ''}</span>${n}</button>`;
+    open(`<p>Escolhe a aura da app. Muda logo e só neste perfil.</p><div class="crs">${Object.entries(COR.COR).map(one).join('')}</div>`, 'Mudar de cor'); $('#sheet').scrollTop = y;
+  },
   src: () => open(`${STUDIES.map(([t, d, n, u]) => `<div class="li"><b>${t}</b><span style="display:block;margin:2px 0">${d}</span><a href="${u}" target="_blank" rel="noopener noreferrer">${n}</a></div>`).join('')}<p class="tip" style="margin-top:14px"><b>Escolhas da app, não dos estudos.</b> ${CHOICES}</p><p class="mut" style="margin-top:10px">Não substitui um médico ou nutricionista.</p>`, 'Em que se baseia'),
   we: () => { U.we = wkEnd(); U.wed = U.day === C.add(U.we, 1) || C.dow(U.day) < 5 && s.weekends[U.we]?.sat && !s.weekends[U.we]?.sun ? 'sun' : 'sat'; weekendSheet(); },
   wed: v => { U.wed = v; weekendSheet(); }, ws: v => { const [k, x] = v.split(','), y = $('#sheet').scrollTop, w = s.weekends[U.we] ??= {}; if (w[k] === x) delete w[k]; else w[k] = x; persist(); weekendSheet(); $('#sheet').scrollTop = y; draw(); },
@@ -502,7 +492,6 @@ const flush = () => { if (mt) { clearTimeout(mt); mt = null; persist(); } };
 document.addEventListener('change', async e => {
   const t = e.target, f = t.files?.[0];
   if (F.change(t)) return;
-  if (t.dataset.n) return avSet(t.dataset.n, t.value || X.AV[t.dataset.n][2]);
   if (t.id === 'slp') { put({ sleep: +t.value || null }); draw(); }
   else if (t.dataset.m) flush();
   else if (t.dataset.r && f) { await readCopy(f); t.value = ''; }
@@ -535,7 +524,7 @@ async function start() {
     open(`<p>${e.message === 'ocupado' ? 'A app está aberta noutra janela. Fecha as duas e volta a abrir.' : e.message === 'versao' ? 'Os teus dados são de uma versão mais nova da app. Fecha a app e volta a abrir.' : 'Não consegui ler os teus registos. Não apaguei nada. Fecha a app, volta a abrir e, se continuar, pede ajuda antes de a remover.'}</p>`, 'Algo correu mal', true); return;
   }
   updates();
-  if (s.profile) { go(0); const reg = new URLSearchParams(location.search).get('reg'); if (reg) { history.replaceState(null, '', location.pathname); getTrain(reg); } return; }
+  if (s.profile) { go(0); return; }
   readDraft(); go(0);
   const ios = /iPhone|iPad/.test(navigator.userAgent), app = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   if (ios && !app) open('<p style="font-size:17px;line-height:1.45">Primeiro, põe a app no ecrã principal. Assim os teus registos ficam no sítio certo.</p><div style="margin:14px 0"><div class="li"><b>1.</b> Toca no botão Partilhar do Safari.</div><div class="li"><b>2.</b> Escolhe “Adicionar ao ecrã principal”.</div><div class="li"><b>3.</b> Abre a app pelo ícone novo.</div></div><button class="pill lnk" data-a="inst">Só quero experimentar aqui</button>', 'Bem-vindo', true);

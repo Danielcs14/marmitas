@@ -245,14 +245,15 @@ function sumH(r) {
 function sumCard() { const r = X.summary(s, X.summaryWeek(T)); return `<div class="gl c"><h2>Resumo da semana</h2>${r ? sumH(r) : '<p class="mut" style="margin-top:3px">O primeiro chega no domingo.</p>'}</div>`; }
 // Os avisos são da app Atalhos do iPhone: o atalho (feito por atalho/gerar.py) vê o dia e a hora e escolhe o que mostrar
 const canAv = () => !D.current && !/Android/.test(navigator.userAgent);
+const ATALHO = 'https://www.icloud.com/shortcuts/8bc62dbe977446c2ad12de2929bb176f'; // ligação do iCloud: o iPhone recusa o endereço direto do ficheiro
 function avSheet() {
-  const li = (n, t) => `<div class="li"><b>${n}.</b> ${t}</div>`, file = new URL('Marmitas.shortcut', location.href).href;
-  const bt = (c, h, t) => `<a class="pill ${c} wide" style="display:grid;place-items:center;text-decoration:none;color:${c === 'pr' ? '#fff' : 'var(--gd)'}" href="${esc(h)}">${t}</a>`;
+  const li = (n, t) => `<div class="li"><b>${n}.</b> ${t}</div>`;
+  const bt = (c, h, t) => `<a class="pill ${c} wide" style="display:grid;place-items:center;text-decoration:none;color:${c === 'pr' ? '#fff' : 'var(--gd)'}" href="${esc(h)}"${h === ATALHO ? ' target="_blank" rel="noopener"' : ''}>${t}</a>`;
   open(`<p>Usam a app <b>Atalhos</b>, que já vem no iPhone. Não instalas nada e só fazes isto uma vez.</p>
 <div style="margin:12px 0">${[['De manhã', 'Dia de pesagem, de 2 em 2 dias. No dia 1, guardar uma cópia.'], ['À noite', 'Atualizar os dados, todos os dias. À quarta e à quinta, descongelar.']].map(([a, b]) => `<div class="li"><b>${a}</b><span class="mut" style="display:block">${b}</span></div>`).join('')}</div>
 <h3 style="margin-top:20px">Preparar</h3>
-<div>${li(1, 'Junta o atalho, que já vai configurado.')}${bt('pr', 'shortcuts://import-shortcut?name=Marmitas&url=' + encodeURIComponent(file), 'Juntar o atalho')}${li(2, 'Experimenta. Se o iPhone perguntar, deixa enviar notificações.')}${bt('sage dk', 'shortcuts://run-shortcut?name=Marmitas&input=text&text=teste', 'Experimentar')}${li(3, 'Na app Atalhos, abre <b>Automatização</b> (Automation), toca em <b>+</b> e escolhe <b>Hora do dia</b> (Time of Day).')}${li(4, 'Põe <b>08:00</b>, todos os dias, e escolhe <b>Executar imediatamente</b> (Run Immediately). Continua e escolhe o atalho <b>Marmitas</b>.')}${li(5, 'Repete os passos 3 e 4 com <b>21:00</b>.')}</div>
-<p class="mut" style="margin-top:12px">Podes escolher outras horas: a primeira antes das 15:00, a segunda depois. Para parar os avisos, apaga as duas automatizações.</p><a class="pill lnk" style="display:grid;place-items:center" href="${esc(file)}" target="_blank" rel="noopener">O atalho não abriu? Abrir o ficheiro</a>`, 'Avisos');
+<div>${li(1, 'Junta o atalho, que já vai configurado.')}${bt('pr', ATALHO, 'Juntar o atalho')}${li(2, 'Experimenta. Se o iPhone perguntar, deixa enviar notificações.')}${bt('sage dk', 'shortcuts://run-shortcut?name=Marmitas&input=text&text=teste', 'Experimentar')}${li(3, 'Na app Atalhos, abre <b>Automatização</b> (Automation), toca em <b>+</b> e escolhe <b>Hora do dia</b> (Time of Day).')}${li(4, 'Põe <b>08:00</b>, todos os dias, e escolhe <b>Executar imediatamente</b> (Run Immediately). Continua e escolhe o atalho <b>Marmitas</b>.')}${li(5, 'Repete os passos 3 e 4 com <b>21:00</b>.')}</div>
+<p class="mut" style="margin-top:12px">Podes escolher outras horas: a primeira antes das 15:00, a segunda depois. Para parar os avisos, apaga as duas automatizações.</p>`, 'Avisos');
 }
 
 // ---------- Perfis ----------
